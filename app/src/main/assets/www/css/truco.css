@@ -438,3 +438,5 @@ body.truco #toasts { top: auto; bottom: calc(196px + var(--seguro-baixo, 0px)); 
 .tr-chips-mao .manga:not(:disabled) { background: var(--ouro); color: #2a1a05; }
 .tr-poderes .habil { margin-top: 8px; } .tr-poderes > p { margin: 10px 0 0; }
 .tr-gritao.monstro .foto { border-color: var(--verm); box-shadow: 0 0 0 6px rgba(250,188,77,.5), 0 0 60px 20px rgba(211,47,47,.7); } .tr-gritao.monstro .carimbo { font-size: 50px; }
+.tr-jog .vistas { position: absolute; z-index: 7; display: flex; gap: 2px; pointer-events: none; animation: cbEntra .3s both; filter: drop-shadow(0 0 6px rgba(250,188,77,.9)); }
+.tr-jog.pos-topo .vistas { left: 50%; margin-left: 36px; top: 0; } .tr-jog .vistas .mini2 { width: 34px; height: 51px; } .tr-jog.pos-esq .vistas { left: 50%; margin-left: -17px; top: 100%; } .tr-jog.pos-dir .vistas { left: 50%; margin-left: -17px; top: 100%; }

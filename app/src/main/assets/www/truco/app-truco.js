@@ -396,7 +396,8 @@
         S.fx(e.forte ? "estalo" : "jogar"); ui.animJogada = { lugar: e.lugar, t: Date.now(), forte: estalo };
         if (estalo) { ui.tremer = Date.now(); vibrar(120); }
         break;
-      case "manga": S.fx("carta"); ui.manga = Date.now(); ui.bolhas[e.lugar] = { texto: "CARTA NA MANGA!", t: Date.now(), ouro: true }; break;
+      case "poder": S.fx("estalo"); vibrar(120); ui.bolhas[e.lugar] = { texto: e.texto, t: Date.now(), ouro: true }; break;
+      case "manga": S.fx("carta"); ui.bolhas[e.lugar] = { texto: "CARTA NA MANGA!", t: Date.now(), ouro: true }; break;
       case "tempo": toast(e.jid === v.meuId ? "⏰ Acabou o seu tempo!" : "⏰ Acabou o tempo de " + (as ? as.nome : "?")); break;
       case "bordao":
         ui.bolhas[e.lugar] = { texto: e.texto, t: Date.now(), ouro: as && as.personagem === "morena" };
@@ -595,16 +596,16 @@
       h += '<button class="mini-pers' + (p.id === foco ? " foco" : "") + (p.id === meu ? " meu" : "") + '" data-a="focoPers" data-id="' + p.id + '">' + A.avatar(p.id) + "<b>" + esc(p.nome.split(" ")[0]) + "</b><small>" + (p.id === meu ? "Selecionado" : d ? (d.robo ? "com robô" : "com " + esc(d.nome.split(" ")[0])) : "Livre") + "</small></button>";
     });
     h += "</div>";
-    if (P.poderes) h += '<div class="tr-cartao tr-poderes"><h3>' + I("bolt") + ' HABILIDADES</h3>' + P.poderes.map(function (x, i) { return '<div class="habil">' + I(["casino", "record_voice_over", "stars", "style"][i]) + "<div><b>" + esc(x[0].toUpperCase()) + "</b><p>" + esc(x[1]) + "</p></div></div>"; }).join("") + '<p class="mudo pequeno">Valem quando você joga com ele contra robôs. Com amigos na mesa, todo mundo joga igual.</p></div>';
+    h += '<div class="tr-cartao tr-poderes"><h3>' + I("bolt") + ' HABILIDADES</h3>' + P.poderes.map(function (x) { return '<div class="habil">' + I(x[2]) + "<div><b>" + esc(x[0].toUpperCase()) + "</b><p>" + esc(x[1]) + "</p></div></div>"; }).join("") + '<p class="mudo pequeno">Valem quando você joga com esse malandro contra robôs. Com amigos na mesa, todo mundo joga igual.</p></div>';
     var falas = S.falas(foco);
     h += '<div class="tr-cartao tr-bordoes"><div class="cab"><h3>' + I("record_voice_over") + " BORDÕES &amp; GRITO DE TRUCO</h3></div><small class=\"rot\">VOZ OFICIAL DUBLADA</small>";
     if (!falas.length) h += '<div class="vazio">Ainda sem voz gravada para este malandro. Grave a sua!</div>';
     falas.forEach(function (f, i) { h += '<button class="fala" data-a="ouvirFala" data-id="' + foco + '" data-p="' + f.palavra + '"><span class="play' + (i % 2 ? " ouro" : "") + '">' + I("play_arrow") + "</span><span><b>" + esc(f.rotulo) + "</b><small>" + esc(P.nome.toUpperCase()) + "</small></span></button>"; });
     h += '<button class="tr-mini ouro largo" data-a="vozes">' + I("mic") + " Gravar a minha voz para os gritos</button></div>";
     var nomesAt = ["Força do blefe &amp; cara de pau", "Resenha &amp; desestabilização", "Velocidade da batida na mesa", "Sorte no vira &amp; manilhas"], cores = ["vermelho", "ouro", "verde", "ouro"];
-    h += '<div class="tr-cartao tr-atributos"><h3>' + I("sports_esports") + " ATRIBUTOS &amp; ESTILO</h3><small class=\"rot\">" + (P.poderes ? "AS BARRAS SÃO SÓ PRA RESENHA" : "SÓ PRA RESENHA: NÃO MUDAM AS REGRAS") + "</small>" +
+    h += '<div class="tr-cartao tr-atributos"><h3>' + I("sports_esports") + " ATRIBUTOS &amp; ESTILO</h3><small class=\"rot\">" + "AS BARRAS SÃO SÓ PRA RESENHA" + "</small>" +
       P.atrib.map(function (v, i) { return '<div class="barra"><div class="r"><span>' + nomesAt[i] + "</span><b>" + v + '%</b></div><div class="trilho"><i class="' + cores[i] + '" style="width:' + v + '%"></i></div></div>'; }).join("") +
-      (P.poderes ? "" : '<div class="habil">' + I("bolt") + "<div><b>ESTILO DE JOGO</b><p>" + esc(P.habilidade) + "</p></div></div>") + "</div></div>";
+      "</div></div>";
     pinta("corpo", h);
     var bloqueado = dono && !dono.robo;
     pinta("base", '<button class="tr-btn vermelho largo" data-a="equipar" data-id="' + foco + '"' + (bloqueado ? " disabled" : "") + ">" + I("check_circle") + " " + (bloqueado ? "COM " + esc(dono.nome.toUpperCase()) : foco === meu ? "JÁ EQUIPADO" : "EQUIPAR NO JOGO") + "</button>");
@@ -644,7 +645,7 @@
     var vez = m && !m.fim && m.vez === l && !m.pedido && !(m.especial && !m.especial.decidido);
     return '<div class="tr-jog ' + pos + (vez ? " vez" : "") + (nos ? " nos" : " eles") + '">' + bolha(l) +
       '<div class="foto">' + A.avatar(a.personagem) + '<span class="cartas">' + I("style") + " " + (m ? a.cartas : 0) + "</span>" + (a.online ? "" : '<span class="off">📵</span>') + (m && !m.fim && m.pe === l ? '<span class="pe" title="Último a jogar na rodada">PÉ</span>' : "") + "</div>" +
-      '<b class="nome">' + esc(curto(a.nome)) + (pos === "pos-topo" ? " <span>(" + (nos ? "Nós" : "Eles") + ")</span>" : "") + "</b></div>";
+      '<b class="nome">' + esc(curto(a.nome)) + (pos === "pos-topo" ? " <span>(" + (nos ? "Nós" : "Eles") + ")</span>" : "") + "</b>" + (m && m.vistas && m.vistas.lugar === l && m.vistas.cartas.length ? '<div class="vistas">' + m.vistas.cartas.map(function (c) { return A.carta(c, { cls: "mini2" }); }).join("") + "</div>" : "") + "</div>";
   }
   function statusLinha() {
     var m = V.mao;
@@ -707,8 +708,9 @@
     var mm = "";
     if (V.meuLugar >= 0) {
       var minhaVez = m.vez === V.meuLugar && !m.pedido && !m.fim && !(m.especial && !m.especial.decidido);
+      var topo = V.regra.id === "paulista" ? "O " + m.manilhas + "♣" : "O ZAP", at = m.poder && PERS[m.poder].ativo;
       var distribuindo = ui.animDistribuir && Date.now() - ui.animDistribuir < 2400;
-      mm += '<div class="dica">' + (minhaVez ? "TOQUE NUMA CARTA PRA JOGAR" : m.podeFalarDoPe ? "VOCÊ É O PÉ: FALE COM O PARCEIRO" : m.leitura ? (m.leitura === "blefe" ? "OLHAR DE MALANDRO: CHEIRA A BLEFE!" : "OLHAR DE MALANDRO: TEM CARTA BOA") : "") + "</div>" + bolha(V.meuLugar);
+      mm += '<div class="dica">' + (minhaVez ? (m.faro ? "FARO DE ZAP: " + topo + " TÁ COM ELES!" : "TOQUE NUMA CARTA PRA JOGAR") : m.podeFalarDoPe ? "VOCÊ É O PÉ: FALE COM O PARCEIRO" : m.leitura ? (m.leitura === "blefe" ? "OLHAR DE MALANDRO: CHEIRA A BLEFE!" : "OLHAR DE MALANDRO: TEM CARTA BOA") : m.faro && m.possoResponder ? "FARO DE ZAP: " + topo + " TÁ COM ELES!" : "") + "</div>" + bolha(V.meuLugar);
       mm += '<div class="minhas-cartas' + (minhaVez ? " ativa" : "") + '">';
       m.minhasCartas.forEach(function (c, i) {
         var man = m.forcas && m.forcas[i] >= 10;
@@ -718,7 +720,7 @@
       if (m.podeFalarDoPe) mm += '<div class="tr-chips-mao pe">' +
         '<button class="' + (m.falaPe === "deixa" ? "on" : "") + '" data-a="falarPe" data-f="deixa">' + I("pan_tool") + ' DEIXA AQUI</button>' +
         '<button class="' + (m.falaPe === "faz" ? "on" : "") + '" data-a="falarPe" data-f="faz">' + I("swords") + " FAZ AÍ</button></div>";
-      else mm += '<div class="tr-chips-mao' + (m.poder ? " tres" : "") + '">' + (m.poder ? '<button class="manga" data-a="manga"' + (m.podeManga ? "" : " disabled") + ">" + I("style") + (m.mangaUsada ? " Usada" : " Manga") + "</button>" : "") + '<button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
+      else mm += '<div class="tr-chips-mao' + (m.poder ? " tres" : "") + '">' + (at ? '<button class="manga" data-a="poder"' + (m.podePoder ? "" : " disabled") + ">" + I(at.ic) + " " + (m.poderUsado ? "Usado" : at.rot) + "</button>" : "") + '<button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
         '<button class="' + (ui.coberta ? "on" : "") + '" data-a="coberta"' + (minhaVez && m.vazas.length > 0 ? "" : " disabled") + ">" + I("visibility_off") + " Carta coberta</button></div>";
     }
     pinta("mao", mm);
@@ -743,7 +745,7 @@
     }
     if (ui.fimMao && Date.now() - ui.fimMao.t < 3400 && V.fase === "jogo") {
       var f = ui.fimMao;
-      sob += '<div class="tr-fim-mao ' + (f.nos ? "ganhou" : "perdeu") + '">' + (f.nos ? "NÓS" : "ELES") + " +" + f.pontos + (f.motivo === "correu" ? "<small>CORRERAM</small>" : "") + "</div>";
+      sob += '<div class="tr-fim-mao ' + (f.nos ? "ganhou" : "perdeu") + '">' + (f.nos ? "NÓS" : "ELES") + " +" + f.pontos + (f.motivo === "correu" ? "<small>CORRERAM</small>" : f.motivo === "frio" ? "<small>SANGUE FRIO</small>" : "") + "</div>";
     }
     if (V.fase === "fim" && !ui.cena) {
       var venceuP = V.vencedor === nosT;
@@ -856,7 +858,7 @@
     tento: function (el) { enviarAcao({ tipo: "config", tento: el.dataset.v }); },
     tempo: function (el) { enviarAcao({ tipo: "config", tempo: +el.dataset.v }); },
     quadro: function () { if (V && V.quadro) abrirModal('<h2 class="tr-titulo">QUADRO DA MESA</h2>' + quadroHtml() + '<p class="mudo pequeno">Cada partida ganha é uma pedra. Quem está apontado de dois e ganha de novo passa o boi. O quadro fica guardado enquanto as mesmas duplas jogarem.</p><button class="tr-btn vermelho grande" data-a="fechar">VOLTAR</button>'); },
-    manga: function () { enviarAcao({ tipo: "manga" }, function (r) { if (r && r.ok) toast("Carta na manga: " + r.saiu.slice(0, -1) + A.SIMBOLO[r.saiu.slice(-1)] + " virou " + r.entrou.slice(0, -1) + A.SIMBOLO[r.entrou.slice(-1)]); }); },
+    poder: function () { enviarAcao({ tipo: "poder" }, function (r) { if (r && r.aviso) toast(r.aviso); if (r && r.saiu) toast("Carta na manga: " + r.saiu.slice(0, -1) + A.SIMBOLO[r.saiu.slice(-1)] + " virou " + r.entrou.slice(0, -1) + A.SIMBOLO[r.entrou.slice(-1)]); }); },
     falarPe: function (el) { enviarAcao({ tipo: "pe", frase: el.dataset.f }); },
     iniciar: function () { enviarAcao({ tipo: "iniciar" }); },
     jogar: function (el) {
@@ -915,6 +917,7 @@
         "<p><b>Botões da mesa:</b> TRUCO pede aumento na sua vez. Quando pedirem pra você: CORRER, ACEITAR ou aumentar (SEIS, NOVE, DOZE). <b>Bater forte</b> joga a carta com estalo e faísca. <b>Carta coberta</b> (a partir da 2ª rodada) joga virada para baixo e não vale nada.</p>" +
         "<p><b>Quando você é o pé</b> (último a jogar na rodada): <b>DEIXA AQUI</b> manda o parceiro robô jogar a carta mais fraca, e <b>FAZ AÍ</b> manda ele matar com a mais forte. Se não der pra matar, ele descarta a mais fraca. Com gente de verdade na mesa, os botões só mostram a frase.</p>" +
         "<p><b>Boi e toco:</b> cada partida ganha é uma pedra, e duas pedras é <b>apontado de dois</b>. Se a outra dupla ganhar, quebra uma. Apontado de dois e ganhou de novo, passa um <b>boi</b>. Quem devia boi e faz isso desce o boi e passa o <b>toco</b>; quem devia toco devolve o <b>retoco</b>. Se quem já tem o toco leva outra, o toco cria <b>raiz</b>.</p>" +
+        "<p><b>Habilidades:</b> cada malandro tem três ou quatro, explicadas na tela de escolha. Uma delas é um botão na mesa, uma vez por partida. Só valem quando você joga com robôs; com amigos na mesa, todo mundo joga igual.</p>" +
         "<p><b>Tempo:</b> se o tempo da jogada acabar, o jogo solta uma carta por você. Num pedido de truco sem resposta, a dupla corre. O host escolhe o tempo antes de começar.</p>" +
         "<p><b>Partida:</b> quem chegar a 12 tentos primeiro ganha. Os tentos são grãos de milho ou de feijão branco.</p></div>" +
         '<button class="tr-btn vermelho grande" data-a="fechar">BORA JOGAR</button>');
