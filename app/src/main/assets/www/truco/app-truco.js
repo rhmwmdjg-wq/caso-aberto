@@ -42,13 +42,61 @@
   var ui = { carregando: "", ultimoEvento: -1, chatVisto: 0, coberta: false, forte: false, bolhas: {}, modal: null, ultimaFase: null, tela: null };
   A.definirTema(LS.get("tr_tema", "classico"));
 
+  // quadro de pedras/boi/toco de cada par de duplas, guardado no celular do anfitrião (os 30 mais recentes)
+  var QUADROS = {
+    ler: function (c) { var t = LS.get("tr_quadros", {}); return t[c] && t[c].q; },
+    gravar: function (c, q) {
+      var t = LS.get("tr_quadros", {}); t[c] = { q: q, ts: Date.now() };
+      Object.keys(t).sort(function (a, b) { return t[b].ts - t[a].ts; }).slice(30).forEach(function (k) { delete t[k]; });
+      LS.set("tr_quadros", t);
+    }
+  };
+  function minhaDupla(v) { return v.meuLugar >= 0 ? v.meuLugar % 2 : 0; }
+  function nomeDivida(d, artigo) {
+    if (d.tipo === "boi") return d.bois + (d.bois > 1 ? " bois" : " boi");
+    return (artigo ? "o " : "") + d.tipo + (d.raizes ? " com " + d.raizes + (d.raizes > 1 ? " raízes" : " raiz") : "");
+  }
+  function quadroHtml(novo) {
+    var q = V.quadro, nos = minhaDupla(V), mc = novo && V.ultimaMarca;
+    if (!q) return "";
+    return '<div class="quadro">' + [nos, 1 - nos].map(function (t) {
+      var n = q.pedras.time === t ? q.pedras.n : 0, d = q.divida && q.divida.time === t ? q.divida : null;
+      return "<div><h4>" + (t === nos ? "NÓS" : "ELES") + "</h4>" + [0, 1].map(function (i) { return '<span class="' + (mc && mc.tipo === "pedra" && mc.time === t && i === n - 1 ? "nova" : "") + '" style="display:inline-block">' + CenaBoi.pedra(i < n) + "</span>"; }).join("") +
+        "<small>" + (n === 2 ? "Apontado de dois" : n === 1 ? "Apontado de um" : "") + '</small><div class="desenho">' + (d ? (d.tipo === "boi" ? CenaBoi.boi() : CenaBoi.toco(d.raizes)) : "") + "</div><small>" + (d ? "Deve " + nomeDivida(d, true) : "Não deve nada") + "</small></div>";
+    }).join("") + "</div>";
+  }
+  function resumoQuadro() {
+    var q = V.quadro, nos = minhaDupla(V); if (!q) return "";
+    var p = q.pedras.n ? CenaBoi.pedra(true).repeat(q.pedras.n) + (q.pedras.time === nos ? " Nós" : " Eles") : "", d = q.divida;
+    var t = d ? (d.time === nos ? "Devemos " : "Eles devem ") + (d.tipo === "boi" ? nomeDivida(d) : d.tipo + (d.raizes ? " +" + d.raizes + " raiz" : "")) : "";
+    return p || t ? p + (p && t ? " · " : "") + t : "Quadro: ver boi e toco";
+  }
+  function textoMarca() {
+    var mc = V.ultimaMarca, nos = minhaDupla(V); if (!mc) return "";
+    var ganhamos = mc.time === nos;
+    if (mc.tipo === "pedra") return (ganhamos ? "ESTAMOS" : "ELES ESTÃO") + (mc.pedras === 2 ? " APONTADOS DE DOIS!" : " APONTADOS DE UM");
+    if (mc.tipo === "quebra") return ganhamos ? "QUEBRAMOS ELES!" : "ELES QUEBRARAM A GENTE!";
+    return { boi: ganhamos ? "BOI PRA ELES!" : "LEVAMOS UM BOI!", toco: ganhamos ? "PASSAMOS O TOCO!" : "LEVAMOS O TOCO!", retoco: ganhamos ? "PASSAMOS O RETOCO!" : "LEVAMOS O RETOCO!", raiz: ganhamos ? "O TOCO DELES CRIOU RAIZ!" : "NOSSO TOCO CRIOU RAIZ!" }[mc.tipo];
+  }
+  function cenaDaMarca(e, v) {
+    var mc = e.marca, nos = minhaDupla(v), ganhamos = mc.time === nos, d = v.quadro.divida;
+    // quem grita: gente de verdade da dupla vencedora primeiro; senão, o robô
+    var ls = [mc.time, mc.time + 2].map(function (l) { return v.assentos[l]; }).filter(Boolean), g = ls.filter(function (a) { return !a.robo; })[0] || ls[0];
+    var sub = (ganhamos ? "Eles ficam devendo " : "A gente fica devendo ") + nomeDivida(d, true);
+    if (mc.desceu) sub = (ganhamos ? "Descemos " : "Eles desceram ") + nomeDivida(mc.desceu, true) + ".<br>" + sub;
+    ui.cena = true;
+    S.fx("cena" + mc.tipo);
+    ui.tCena = setTimeout(function () { if (ui.cena) { vibrar(250); if (g) S.voz(g.personagem, mc.tipo === "toco" ? "toco" : "reacao", g.id); } }, 2250);
+    CenaBoi.tocar({ tipo: mc.tipo, raizes: d.raizes, paraNos: !ganhamos, foto: g ? A.retrato(g.personagem) : "", quem: g ? esc(curto(g.nome)) : "", sub: sub }, function () { clearTimeout(ui.tCena); ui.cena = false; if (V) render(); });
+  }
+
   /* ================= ANFITRIÃO ================= */
   function iniciarHost(codigo, estadoSalvo, solo, tentativa) {
     tentativa = tentativa || 0;
     modo = "host";
     ui.carregando = solo ? "" : estadoSalvo ? "Reabrindo a mesa " + codigo + "…" : "Arrumando a mesa…";
     render();
-    var motor = new Truco({ codigo: codigo, estado: estadoSalvo || null });
+    var motor = new Truco({ codigo: codigo, estado: estadoSalvo || null, quadros: QUADROS });
     motor.s.codigo = codigo;
     var meu = motor.entrar(token, meuNome || "Anfitrião", true);
     motor.s.hostId = meu.id;
@@ -229,7 +277,7 @@
   function sairParaInicio(msg) {
     if (H) { try { H.rede.enviar && Object.keys(H.conns).forEach(function (c) { H.rede.enviar(c, { t: "fim" }); }); H.rede.fechar(); } catch (e) {} clearTimeout(H.tRobo); }
     if (C) { clearTimeout(C.tRecon); try { C.rede.fechar(); } catch (e) {} }
-    H = null; C = null; V = null; modo = null; conectado = true; ui.carregando = ""; ui.shell = null; ui.ultimoEvento = -1;
+    H = null; C = null; V = null; CenaBoi.fechar(); modo = null; conectado = true; ui.carregando = ""; ui.shell = null; ui.ultimoEvento = -1;
     fecharModal();
     render();
     if (msg) setTimeout(function () { toast(msg, true); }, 50);
@@ -241,7 +289,7 @@
   }
 
   /* ---------------- Vozes gravadas pelo jogador ---------------- */
-  var PALAVRAS = [["truco", "TRUCO!"], ["seis", "SEIS!"], ["nove", "NOVE!"], ["doze", "DOZE!"], ["aceito", "Aceitar (Desce!)"], ["corro", "Correr (Corri!)"]];
+  var PALAVRAS = [["truco", "TRUCO!"], ["seis", "SEIS!"], ["nove", "NOVE!"], ["doze", "DOZE!"], ["aceito", "Aceitar (Desce!)"], ["corro", "Correr (Corri!)"], ["toco", "PASSEI O TOCO!"]];
   function vozesSalvas(p) { return LS.get("tr_voz_" + p, null) || {}; }
   function meuPersonagem() { var p; if (!V) p = LS.get("tr_ultimo_personagem", null); else { var eu = V.jogadores.filter(function (j) { return j.id === V.meuId; })[0]; p = eu && eu.personagem; } return PERS[p] ? p : null; }
   function minhasVozes() {
@@ -326,6 +374,7 @@
     if (antes && antes.fase !== v.fase) {
       if (v.fase === "jogo" && antes.fase === "lobby") { fecharModal(); S.iniciarMusica(); }
       if (v.fase === "lobby") fecharModal();
+      if (v.fase !== "fim") CenaBoi.fechar();
     }
     if (v.mao && (!antes || !antes.mao || antes.mao.vez !== v.mao.vez || antes.mao.num !== v.mao.num || (antes.mao.pedido && !v.mao.pedido))) ui.vezDesde = Date.now();
     ui.prazoAte = v.mao && v.mao.restam != null ? Date.now() + v.mao.restam : 0;
@@ -374,7 +423,8 @@
       }
       case "fimPartida": {
         var nos2 = v.meuLugar >= 0 ? v.meuLugar % 2 : 0;
-        S.fx(e.time === nos2 ? "vitoria" : "derrota");
+        if (e.marca && ["boi", "toco", "retoco", "raiz"].indexOf(e.marca.tipo) >= 0) cenaDaMarca(e, v);
+        else S.fx(e.time === nos2 ? "vitoria" : "derrota");
         break;
       }
       case "chat": {
@@ -619,8 +669,8 @@
       '<div class="tr-placar"><span class="rot">NÓS</span><b class="nos">' + nn(V.placar[nosT]) + '</b><i></i><b class="eles">' + nn(V.placar[elesT]) + '</b><span class="rot">ELES</span></div>' +
       '<button class="tr-ic" data-a="chat">' + I("chat") + (naoLidas ? '<span class="selo">' + naoLidas + "</span>" : "") + '</button><button class="tr-ic" data-a="mudo">' + I(mudo ? "volume_off" : "volume_up") + "</button>");
     var info = '<span class="modo">' + I("sports_esports") + " <b>" + (V.regra.id === "paulista" ? "TRUCO PAULISTA" : "TRUCO MINEIRO") + "</b>";
-    if (m && m.vira) info += " · Vira [" + esc(m.vira.slice(0, -1) + A.SIMBOLO[m.vira.slice(-1)]) + "] → Manilha [" + esc(m.manilhas) + "]";
-    else if (m) info += " · Zap, copas, espadilha, pica-fumo";
+    if (m && m.vira) info += " · Manilha [" + esc(m.manilhas) + "]";
+    info += '<button class="bt-quadro" data-a="quadro">' + resumoQuadro() + "</button>";
     info += '</span><span class="graos"><span class="g nos">' + A.tentos(tento, Math.min(V.placar[nosT], alvo), alvo) + '</span><span class="g eles">' + A.tentos(tento, Math.min(V.placar[elesT], alvo), alvo) + "</span></span>";
     pinta("info", info);
     pinta("status", statusLinha());
@@ -693,10 +743,10 @@
       var f = ui.fimMao;
       sob += '<div class="tr-fim-mao ' + (f.nos ? "ganhou" : "perdeu") + '">' + (f.nos ? "NÓS" : "ELES") + " +" + f.pontos + (f.motivo === "correu" ? "<small>CORRERAM</small>" : "") + "</div>";
     }
-    if (V.fase === "fim") {
+    if (V.fase === "fim" && !ui.cena) {
       var venceuP = V.vencedor === nosT;
       sob += '<div class="tr-fim"><div class="trofeu">' + I(venceuP ? "trophy" : "sports_bar") + "</div><h2>" + (venceuP ? "VOCÊS VENCERAM!" : "NÃO FOI DESSA VEZ…") + "</h2>" +
-        "<p>Placar " + V.placar[nosT] + " x " + V.placar[elesT] + " · Partidas " + V.partidas[nosT] + " x " + V.partidas[elesT] + "</p>" +
+        "<p>Placar " + V.placar[nosT] + " x " + V.placar[elesT] + " · Partidas " + V.partidas[nosT] + " x " + V.partidas[elesT] + '</p><div class="quadro-msg">' + textoMarca() + "</div>" + quadroHtml(true) +
         (V.souHost ? '<button class="tr-btn vermelho grande" data-a="novaPartida">' + I("refresh") + ' JOGAR OUTRA</button><button class="tr-btn fantasma grande" data-a="voltarLobby">TROCAR MALANDROS OU REGRAS</button>' : '<p class="mudo">Esperando o host começar outra…</p>') + "</div>";
     }
     pinta("sobre", sob);
@@ -803,6 +853,7 @@
     cenario: function (el) { enviarAcao({ tipo: V.fase === "lobby" ? "config" : "cenario", cenario: el.dataset.v }); },
     tento: function (el) { enviarAcao({ tipo: "config", tento: el.dataset.v }); },
     tempo: function (el) { enviarAcao({ tipo: "config", tempo: +el.dataset.v }); },
+    quadro: function () { if (V && V.quadro) abrirModal('<h2 class="tr-titulo">QUADRO DA MESA</h2>' + quadroHtml() + '<p class="mudo pequeno">Cada partida ganha é uma pedra. Quem está apontado de dois e ganha de novo passa o boi. O quadro fica guardado enquanto as mesmas duplas jogarem.</p><button class="tr-btn vermelho grande" data-a="fechar">VOLTAR</button>'); },
     falarPe: function (el) { enviarAcao({ tipo: "pe", frase: el.dataset.f }); },
     iniciar: function () { enviarAcao({ tipo: "iniciar" }); },
     jogar: function (el) {
@@ -860,6 +911,7 @@
         "<p><b>Truco Paulista:</b> uma carta é virada (a vira) e a manilha é a carta seguinte. Entre as manilhas: ♣ > ♥ > ♠ > ♦. A mão vale 1; truco 3, seis 6, nove 9, doze 12. <b>Mão de 11</b> igual à mão de 10.</p>" +
         "<p><b>Botões da mesa:</b> TRUCO pede aumento na sua vez. Quando pedirem pra você: CORRER, ACEITAR ou aumentar (SEIS, NOVE, DOZE). <b>Bater forte</b> joga a carta com estalo e faísca. <b>Carta coberta</b> (a partir da 2ª rodada) joga virada para baixo e não vale nada.</p>" +
         "<p><b>Quando você é o pé</b> (último a jogar na rodada): <b>DEIXA AQUI</b> manda o parceiro robô jogar a carta mais fraca, e <b>FAZ AÍ</b> manda ele matar com a mais forte. Se não der pra matar, ele descarta a mais fraca. Com gente de verdade na mesa, os botões só mostram a frase.</p>" +
+        "<p><b>Boi e toco:</b> cada partida ganha é uma pedra, e duas pedras é <b>apontado de dois</b>. Se a outra dupla ganhar, quebra uma. Apontado de dois e ganhou de novo, passa um <b>boi</b>. Quem devia boi e faz isso desce o boi e passa o <b>toco</b>; quem devia toco devolve o <b>retoco</b>. Se quem já tem o toco leva outra, o toco cria <b>raiz</b>.</p>" +
         "<p><b>Tempo:</b> se o tempo da jogada acabar, o jogo solta uma carta por você. Num pedido de truco sem resposta, a dupla corre. O host escolhe o tempo antes de começar.</p>" +
         "<p><b>Partida:</b> quem chegar a 12 tentos primeiro ganha. Os tentos são grãos de milho ou de feijão branco.</p></div>" +
         '<button class="tr-btn vermelho grande" data-a="fechar">BORA JOGAR</button>');

@@ -45,6 +45,7 @@
       placar: [0, 0], partidas: [0, 0], mao: null, chat: [], eventos: [], seq: 1, distribuidor: 3
     };
     if (TEMPOS.indexOf(this.s.config.tempo) < 0) this.s.config.tempo = 30; // mesa salva em versão antiga
+    this.quadros = opts.quadros || null; // { ler(chave), gravar(chave, quadro) }: guarda o quadro de cada dupla no celular do anfitrião
     this.prazo = null; // relógio da jogada: fica fora do estado salvo, então recomeça ao reabrir a mesa
   }
   Truco.PERSONAGENS = PERSONAGENS;
@@ -228,6 +229,7 @@
     if (sem.length) return { ok: false, erro: "Falta escolher personagem: " + sem.join(", ") + "." };
     s.placar = [0, 0];
     s.fase = "jogo";
+    this.prepararQuadro();
     s.distribuidor = Math.floor(this.rand() * 4);
     this.sistema("Começou o " + this.regra().nome + "! Partida até " + this.regra().alvo + " tentos.");
     this.novaMao();
@@ -405,9 +407,58 @@
       s.partidas[timeVenc]++;
       s.fase = "fim";
       s.vencedor = timeVenc;
-      this.evento({ tipo: "fimPartida", time: timeVenc });
+      s.ultimaMarca = this.marcarPartida(timeVenc);
+      this.evento({ tipo: "fimPartida", time: timeVenc, marca: s.ultimaMarca });
       this.sistema("🏆 " + nomes + " venceram a partida!");
     }
+  };
+  /* ---------------- Quadro: pedras, boi, toco, retoco e raiz (jeito do Norte de Minas) ----------------
+     Cada partida ganha é uma pedra. Duas pedras = apontado de dois. Se a outra dupla ganha, quebra (tira uma pedra).
+     Apontado de dois e ganhou de novo: passa a marca e as pedras zeram.
+       - ninguém devia nada, ou o outro já devia boi: mais um boi pra ele
+       - eu devia boi: desço o que devo e passo o TOCO
+       - eu devia toco (ou retoco): desço e passo o RETOCO
+       - o outro já devia toco/retoco: ganha mais uma RAIZ
+     A combinar para a próxima versão: se quem quebra também ganha pedra, raiz a cada partida, descer
+     um boi por vez e se as raízes vão junto no retoco. Tudo isso se resolve só nesta função. */
+  function quadroNovo() { return { pedras: { time: -1, n: 0 }, divida: null }; }
+  P.marcarPartida = function (t) {
+    this.prepararQuadro();
+    var q = this.s.quadro, p = q.pedras, r = { time: t };
+    if (p.n > 0 && p.time !== t) { p.n--; r.tipo = "quebra"; r.pedras = p.n; if (!p.n) p.time = -1; }
+    else {
+      p.time = t; p.n++;
+      if (p.n < 3) { r.tipo = "pedra"; r.pedras = p.n; }
+      else {
+        var d = q.divida, o = 1 - t;
+        q.pedras = { time: -1, n: 0 };
+        if (d && d.time === t) { r.desceu = d; q.divida = d = { time: o, tipo: d.tipo === "boi" ? "toco" : "retoco", bois: 0, raizes: 0 }; r.tipo = d.tipo; }
+        else if (!d) { q.divida = { time: o, tipo: "boi", bois: 1, raizes: 0 }; r.tipo = "boi"; }
+        else if (d.tipo === "boi") { d.bois++; r.tipo = "boi"; }
+        else { d.raizes++; r.tipo = "raiz"; }
+      }
+    }
+    if (this.quadros) this.quadros.gravar(this.s.quadroChave, this.quadroVirado(q));
+    return r;
+  };
+  // Identifica as duas duplas. "vira" diz se a dupla 0 é a segunda da chave (elas podem trocar de lado).
+  P.chaveDuplas = function () {
+    var s = this.s, self = this;
+    var ks = [0, 1].map(function (t) { return [t, t + 2].map(function (l) { var id = s.assentos[l]; return self.ehRobo(id) ? "robo" : String(s.jogadores[id].token); }).sort().join("+"); });
+    return { chave: ks.slice().sort().join(" x "), vira: ks[0] > ks[1] };
+  };
+  P.quadroVirado = function (q) {
+    q = JSON.parse(JSON.stringify(q));
+    if (this.s.quadroVira) { if (q.pedras.time >= 0) q.pedras.time = 1 - q.pedras.time; if (q.divida) q.divida.time = 1 - q.divida.time; }
+    return q;
+  };
+  // Mesmas duplas: continua o quadro. Dupla mudou: busca o quadro dela, ou começa do zero.
+  P.prepararQuadro = function () {
+    var s = this.s, c = this.chaveDuplas();
+    if (s.quadro && s.quadroChave === c.chave && s.quadroVira === c.vira) return;
+    s.quadroChave = c.chave; s.quadroVira = c.vira;
+    var g = this.quadros && this.quadros.ler(c.chave);
+    s.quadro = g && g.pedras ? this.quadroVirado(g) : quadroNovo();
   };
   P.nomesDupla = function (t) { var s = this.s, self = this; return [s.assentos[t], s.assentos[t + 2]].map(function (id) { return self.nome(id); }).join(" e "); };
 
@@ -493,6 +544,7 @@
     var s = this.s;
     if (s.fase !== "fim") return { ok: false };
     s.placar = [0, 0]; s.fase = "jogo"; s.vencedor = null; s.mao = null;
+    this.prepararQuadro();
     this.sistema("Nova partida!");
     this.novaMao();
     return { ok: true };
@@ -568,7 +620,7 @@
     var v = {
       jogo: "truco", codigo: s.codigo, fase: s.fase, meuId: jid, hostId: s.hostId, souHost: jid === s.hostId, meuLugar: eu,
       config: s.config, regra: { id: s.config.regra, nome: R.nome, alvo: R.alvo, maoEspecial: R.maoEspecial },
-      placar: s.placar, partidas: s.partidas, vencedor: s.vencedor,
+      placar: s.placar, partidas: s.partidas, quadro: s.quadro || null, ultimaMarca: s.ultimaMarca || null, vencedor: s.vencedor,
       chat: s.chat.slice(-60), eventos: s.eventos.slice(-20), agora: this.agora(),
       personagensUsados: this.personagensUsados(),
       jogadores: Object.keys(s.jogadores).map(function (id) { var j = s.jogadores[id]; return { id: id, nome: j.nome, robo: !!j.robo, online: j.online, personagem: j.personagem, lugar: self.lugarDe(id) }; }),

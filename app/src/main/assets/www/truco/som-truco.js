@@ -81,6 +81,19 @@
     brinde: function (t) { [0, 0.16].forEach(function (d) { tom(t + d, 2630, 0.7, 0.18); tom(t + d, 4110, 0.5, 0.08); tom(t + d, 5300, 0.3, 0.05); }); },
     garrafa: function (t) { tom(t, 1180, 0.35, 0.12, "sine", 1100); tom(t, 2350, 0.2, 0.05); },
     chat: function (t) { tom(t, 880, 0.08, 0.1, "triangle"); tom(t + 0.07, 1320, 0.1, 0.08, "triangle"); },
+    mugido: function (t) { // muuu: serrote grave passando por um "tubo" que abre e fecha
+      var c = ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), v = c.createOscillator(), vg = c.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(105, t); o.frequency.linearRampToValueAtTime(158, t + 0.45); o.frequency.linearRampToValueAtTime(148, t + 1.1); o.frequency.linearRampToValueAtTime(92, t + 1.6);
+      v.frequency.value = 5.5; vg.gain.value = 3; v.connect(vg); vg.connect(o.frequency);
+      f.type = "lowpass"; f.Q.value = 5; f.frequency.setValueAtTime(230, t); f.frequency.linearRampToValueAtTime(640, t + 0.5); f.frequency.linearRampToValueAtTime(260, t + 1.6);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5, t + 0.25); g.gain.setValueAtTime(0.5, t + 1.1); g.gain.linearRampToValueAtTime(0.0001, t + 1.65);
+      o.connect(f); f.connect(g); g.connect(busFx); o.start(t); v.start(t); o.stop(t + 1.7); v.stop(t + 1.7);
+    },
+    cascos: function (t, n) { for (var i = 0; i < (n || 10); i++) { tom(t + i * 0.31, 120, 0.08, 0.3, "sine", 60); rajada(t + i * 0.31, 0.06, 500, 0.8, 0.22, "lowpass"); } },
+    cenaboi: function (t) { FX.cascos(t + 0.1, 11); FX.mugido(t + 1.1); FX.murro(t + 2.35); FX.brinde(t + 3); },
+    cenatoco: function (t) { FX.cascos(t, 5); tom(t + 1.7, 900, 0.5, 0.12, "sine", 180); FX.estalo(t + 2.2); FX.murro(t + 2.22); FX.brinde(t + 3); },
+    cenaretoco: function (t) { [0.9, 1.25, 1.6, 1.95].forEach(function (d) { rajada(t + d, 0.22, 700, 0.8, 0.4); }); FX.estalo(t + 2.2); FX.murro(t + 2.22); FX.brinde(t + 3); },
+    cenaraiz: function (t) { for (var i = 0; i < 16; i++) rajada(t + 0.9 + i * 0.09, 0.05, 260 + Math.random() * 300, 2, 0.5); FX.murro(t + 2.3); },
     vez: function (t) { tom(t, 660, 0.12, 0.12, "triangle"); },
     vitoria: function (t) { [523, 659, 784, 1046].forEach(function (f, i) { tom(t + i * 0.12, f, 0.4, 0.14, "triangle"); }); FX.brinde(t + 0.6); },
     derrota: function (t) { [392, 349, 311, 262].forEach(function (f, i) { tom(t + i * 0.16, f, 0.45, 0.12, "triangle"); }); }

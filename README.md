@@ -93,6 +93,7 @@ visual "Tavolagem Truco Raiz", baralhos com 4 cores de costas, batida forte, bor
 | Telas e sala online | `app/src/main/assets/www/truco/app-truco.js` e `css/truco.css` |
 | Cartas, baralhos e cenários (desenhos) | `app/src/main/assets/www/truco/arte-truco.js` |
 | Efeitos, vozes e viola caipira | `app/src/main/assets/www/truco/som-truco.js` |
+| Animações do boi, toco, retoco e raiz | `app/src/main/assets/www/truco/cena-boi.js` e `css/cena-boi.css` |
 | Fotos dos malandros | `app/src/main/assets/www/truco/img/` |
 | Falas dos malandros (em português, a gravar) | `app/src/main/assets/www/truco/falas/NOME-PALAVRA.mp3` |
 

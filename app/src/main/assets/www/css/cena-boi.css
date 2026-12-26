@@ -1,0 +1,57 @@
+/* Truco: animações do boi, toco, retoco e raiz + quadro das pedras */
+.cena-boi { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #241736; animation: cbEntra .25s both, cbSai .3s 4.9s both; font-family: "Work Sans", sans-serif; color: #fff; }
+@keyframes cbEntra { from { opacity: 0; } } @keyframes cbSai { to { opacity: 0; } }
+.cena-boi .paisagem { position: absolute; left: -10px; top: -10px; width: calc(100% + 20px); height: calc(100% + 20px); }
+.cena-boi .placa { position: absolute; top: 49%; background: #3a2114; border: 2px solid #1d0f09; border-radius: 5px; padding: 3px 12px; font: 400 18px "Anton", sans-serif; letter-spacing: .04em; }
+.cena-boi .placa.esq { left: 12px; color: #fabc4d; } .cena-boi .placa.dir { right: 12px; color: #ffb3ac; }
+.cena-boi .chao { position: absolute; left: 0; right: 0; top: 60%; height: 0; }
+.cena-boi svg.boi { width: min(64vw, 330px); display: block; } .cena-boi svg.toco { width: min(44vw, 220px); display: block; overflow: visible; }
+.cena-boi .chao > div { position: absolute; bottom: -110px; }
+/* --lado: 1 = marca vai para ELES (direita), -1 = vai para NÓS (esquerda) */
+.cena-boi { --lado: 1; } .cena-boi.para-nos { --lado: -1; }
+.cena-boi .anda { left: 50%; margin-left: calc(min(64vw, 330px) / -2); animation: cbAnda 3.4s .1s linear both; }
+@keyframes cbAnda { from { transform: translateX(calc(var(--lado) * -84vw)); } to { transform: translateX(calc(var(--lado) * 14vw)); } }
+.cena-boi .anda .boi, .cena-boi .desce .boi { transform: scaleX(var(--lado)); }
+.boi .perna.a { animation: cbPerna .62s ease-in-out infinite alternate; } .boi .perna.b { animation: cbPerna .62s ease-in-out infinite alternate-reverse; }
+@keyframes cbPerna { from { transform: rotate(17deg); } to { transform: rotate(-17deg); } }
+.t-boi .perna { animation-iteration-count: 6 !important; }
+.boi .corpo { animation: cbCorpo .31s ease-in-out infinite alternate; } @keyframes cbCorpo { to { transform: translateY(-3px); } }
+.boi .cabeca { transform-origin: 236px 84px; animation: cbCabeca .62s ease-in-out infinite alternate; } @keyframes cbCabeca { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }
+.boi .rabo { transform-origin: 52px 82px; animation: cbRabo .9s ease-in-out infinite alternate; } @keyframes cbRabo { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+.cena-boi .poeira { position: absolute; left: 50%; bottom: 0; } .cena-boi .poeira i { position: absolute; width: 26px; height: 26px; margin: -13px; border-radius: 50%; background: rgba(236,196,142,.55); opacity: 0; }
+.cena-boi .anda .poeira i { animation: cbPo .8s calc((var(--p) + 4) * .09s) ease-out 4; } @keyframes cbPo { 0% { opacity: .8; transform: translate(calc(var(--p) * 22px), 0) scale(.3); } 100% { opacity: 0; transform: translate(calc(var(--p) * 22px - var(--lado) * 40px), -26px) scale(1.4); } }
+/* desce o boi: ele sai pelo lado de quem estava devendo */
+.cena-boi .desce { left: 50%; margin-left: calc(min(64vw, 330px) / -2); animation: cbDesce 1.9s linear both; }
+.cena-boi .desce .boi { transform: scaleX(calc(var(--lado) * -1)); }
+@keyframes cbDesce { from { transform: translateX(calc(var(--lado) * -4vw)); } to { transform: translateX(calc(var(--lado) * -90vw)); } }
+.cena-boi .cai, .cena-boi .fincado, .cena-boi .baque { left: 50%; margin-left: calc(min(44vw, 220px) / -2); transform: translateX(calc(var(--lado) * 20vw)); }
+.cena-boi .baque { margin-left: 0; }
+.t-toco .cai { animation: cbCai .5s 1.7s cubic-bezier(.6,0,1,.7) both, cbAssenta .4s 2.2s ease-out; }
+@keyframes cbCai { from { transform: translate(calc(var(--lado) * 20vw), -90vh) rotate(-24deg); } to { transform: translate(calc(var(--lado) * 20vw), 0) rotate(0); } }
+@keyframes cbAssenta { 0% { transform: translate(calc(var(--lado) * 20vw), 0) scale(1.15, .8); } 50% { transform: translate(calc(var(--lado) * 20vw), 0) scale(.95, 1.08); } }
+.t-retoco .cai { animation: cbVolta 1.3s .9s linear both, cbAssenta .4s 2.2s ease-out; }
+@keyframes cbVolta { 0% { transform: translate(calc(var(--lado) * -26vw), 0); } 25% { transform: translate(calc(var(--lado) * -16vw), -26vh) rotate(calc(var(--lado) * 90deg)); } 50% { transform: translate(calc(var(--lado) * -3vw), -34vh) rotate(calc(var(--lado) * 180deg)); } 75% { transform: translate(calc(var(--lado) * 9vw), -25vh) rotate(calc(var(--lado) * 270deg)); } 100% { transform: translate(calc(var(--lado) * 20vw), 0) rotate(calc(var(--lado) * 360deg)); } }
+.t-toco .paisagem, .t-retoco .paisagem, .t-raiz .paisagem { animation: tremer .45s 2.2s; }
+.cena-boi .baque .poeira i { animation: cbBaque .9s 2.2s ease-out; } @keyframes cbBaque { 0% { opacity: .9; transform: translate(0, 0) scale(.4); } 100% { opacity: 0; transform: translate(calc(var(--p) * 34px), -30px) scale(2); } }
+.toco .raiz { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cbRaiz 1.5s .9s ease-out forwards; } .toco .raiz[style*="--ja"], .quadro .toco .raiz { animation: none; stroke-dashoffset: 0; }
+@keyframes cbRaiz { to { stroke-dashoffset: 0; } }
+.cena-boi .grito { position: absolute; top: 9%; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; animation: cbGrito .45s 2.3s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes cbGrito { from { opacity: 0; transform: scale(.4); } }
+.cena-boi .retr { width: 118px; height: 142px; border-radius: 12px; overflow: hidden; border: 3px solid #fabc4d; box-shadow: 0 14px 30px rgba(0,0,0,.6); }
+.cena-boi .retr img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.cena-boi .faixa { margin-top: -24px; transform: rotate(-5deg); background: #d32f2f; border: 3px solid #fff; padding: 2px 16px 5px; text-align: center; box-shadow: 0 8px 18px rgba(0,0,0,.6); }
+.cena-boi .faixa b { display: block; font: 400 clamp(30px, 10.5vw, 46px)/1.15 "Anton", sans-serif; white-space: nowrap; } .cena-boi .faixa small { font-weight: 800; font-size: 12px; }
+.cena-boi .sub { position: absolute; left: 16px; right: 16px; bottom: 9%; text-align: center; font-size: 19px; font-weight: 800; text-shadow: 0 2px 6px #000; animation: cbEntra .4s 2.7s both; }
+.cena-boi .pular { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font-size: 12px; opacity: .75; }
+
+/* quadro */
+.pedra { width: 15px; height: 13px; vertical-align: -2px; fill: #cfc5bb; stroke: #6e635a; stroke-width: 1.5; } .pedra.vazia { fill: none; stroke: rgba(255,255,255,.3); }
+.tr-info .bt-quadro { display: flex; align-items: center; gap: 4px; max-width: 100%; min-height: 28px; margin: 2px 0 -2px; padding: 0; border: 0; background: none; color: var(--ouro); font: 700 12px "Work Sans", sans-serif; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.quadro { background: #14251d; border: 5px solid #5a3a20; border-radius: 8px; padding: 10px; margin: 10px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; color: #f3ead9; }
+.quadro > div { text-align: center; min-width: 0; } .quadro > div + div { border-left: 2px dashed rgba(255,255,255,.2); }
+.quadro h4 { margin: 0 0 4px; font: 400 18px "Anton", sans-serif; color: var(--nos); } .quadro > div + div h4 { color: var(--eles); }
+.quadro .pedra { width: 28px; height: 24px; margin: 0 2px; } .quadro .nova { animation: cbPedra .5s .2s cubic-bezier(.4,0,.6,1.4) both; } @keyframes cbPedra { from { transform: translateY(-60px) rotate(60deg); opacity: 0; } }
+.quadro .desenho { height: 62px; display: flex; align-items: flex-end; justify-content: center; } .quadro svg.boi { height: 58px; max-width: 100%; } .quadro svg.toco { height: 46px; margin-bottom: 8px; overflow: visible; }
+.quadro .boi * { animation: none; } .quadro small { display: block; font-weight: 700; font-size: 12.5px; min-height: 1.3em; }
+.quadro-msg { font: 400 21px "Anton", sans-serif; color: var(--ouro); margin: 6px 0 0; }
+@media (prefers-reduced-motion: reduce) { .cena-boi .paisagem { animation: none !important; } }
