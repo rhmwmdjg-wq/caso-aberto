@@ -41,6 +41,8 @@
   var V = null, modo = null, conectado = true, H = null, C = null;
   var ui = { carregando: "", ultimoEvento: -1, chatVisto: 0, coberta: false, forte: false, bolhas: {}, modal: null, ultimaFase: null, tela: null };
   A.definirTema(LS.get("tr_tema", "classico"));
+  function vivaLigada() { var parado = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; return LS.get("tr_viva", !parado); }
+  FotoViva.ligar(vivaLigada());
 
   // quadro de pedras/boi/toco de cada par de duplas, guardado no celular do anfitrião (os 30 mais recentes)
   var QUADROS = {
@@ -87,7 +89,7 @@
     ui.cena = true;
     S.fx("cena" + mc.tipo);
     ui.tCena = setTimeout(function () { if (ui.cena) { vibrar(250); if (g) S.voz(g.personagem, mc.tipo === "toco" ? "toco" : "reacao", g.id); } }, 2250);
-    CenaBoi.tocar({ tipo: mc.tipo, raizes: d.raizes, paraNos: !ganhamos, foto: g ? A.retratoJogo(g.personagem) : "", quem: g ? esc(curto(g.nome)) : "", sub: sub }, function () { clearTimeout(ui.tCena); ui.cena = false; if (V) render(); });
+    CenaBoi.tocar({ tipo: mc.tipo, raizes: d.raizes, paraNos: !ganhamos, foto: g ? A.retratoJogo(g.personagem, "cena") : "", quem: g ? esc(curto(g.nome)) : "", sub: sub }, function () { clearTimeout(ui.tCena); ui.cena = false; if (V) render(); });
   }
 
   /* ================= ANFITRIÃO ================= */
@@ -525,7 +527,7 @@
     var host = a.id === V.hostId, eu = a.id === V.meuId;
     return '<div class="tr-vaga' + (eu ? " eu" : "") + '">' + (host ? '<span class="tag-host">HOST</span>' : "") + (a.robo ? '<span class="tag-bot">BOT</span>' : "") +
       (a.robo && V.souHost ? '<button class="tr-x" data-a="tirarRobo" data-l="' + l + '">' + I("close") + "</button>" : "") +
-      '<div class="foto">' + (a.personagem ? A.avatar(a.personagem) : '<div class="sem-foto">?</div>') + "</div>" +
+      '<div class="foto">' + (a.personagem ? A.avatarVivo(a.personagem) : '<div class="sem-foto">?</div>') + "</div>" +
       "<b>" + esc(curto(a.nome)) + (eu ? " (você)" : "") + "</b>" +
       '<span class="estado' + (a.personagem ? " ok" : "") + '">' + (a.personagem ? "● " + esc(pnome(a.personagem)) : "○ escolhendo malandro…") + "</span>" +
       (eu ? '<button class="tr-mini ouro" data-a="abrirPersonagens">' + I("swords") + " Trocar malandro</button>" : "") + "</div>";
@@ -560,6 +562,7 @@
     h += '<div class="regra"><div class="ic-r">' + I("sports_bar") + '</div><div class="txt"><b>Tentos</b><span>Grão que marca os pontos</span></div><div class="alterna"><button data-a="tento" data-v="milho" class="' + (cfg.tento === "milho" ? "sel" : "") + '"' + dis + '>MILHO</button><button data-a="tento" data-v="feijao" class="' + (cfg.tento === "feijao" ? "sel" : "") + '"' + dis + ">FEIJÃO</button></div></div>";
     h += '<div class="regra quebra"><div class="ic-r">' + I("hourglass_top") + '</div><div class="txt"><b>Tempo por jogada</b><span>Acabou, o jogo solta a carta ou corre</span></div><div class="alterna">' + [15, 30, 45, 0].map(function (t) { return '<button data-a="tempo" data-v="' + t + '" class="' + (cfg.tempo === t ? "sel" : "") + '"' + dis + ">" + (t ? t + "s" : "SEM") + "</button>"; }).join("") + "</div></div>";
     h += '<div class="regra"><div class="ic-r">' + I("volume_up") + '</div><div class="txt"><b>Estalo de mesa 3D</b><span>Faísca e tremida na batida forte</span></div><button class="chave' + (LS.get("tr_estalo", true) ? " on" : "") + '" data-a="estalo"></button></div>';
+    h += '<div class="regra"><div class="ic-r">' + I("stars") + '</div><div class="txt"><b>Foto viva</b><span>Malandros em profundidade (só no seu celular)</span></div><button class="chave' + (vivaLigada() ? " on" : "") + '" data-a="viva"></button></div>';
     h += '<div class="cenarios">' + Object.keys(A.CENARIOS).map(function (k) { var c = A.CENARIOS[k]; return '<button class="' + (cfg.cenario === k ? "sel" : "") + '" data-a="cenario" data-v="' + k + '"' + dis + ">" + c.icone + " " + esc(c.nome) + "</button>"; }).join("") + "</div></div>";
     // resenha
     var msgs = V.chat.filter(function (c) { return !c.sistema; }).slice(-4);
@@ -644,7 +647,7 @@
     var nosT = V.meuLugar >= 0 ? V.meuLugar % 2 : 0, nos = l % 2 === nosT;
     var vez = m && !m.fim && m.vez === l && !m.pedido && !(m.especial && !m.especial.decidido);
     return '<div class="tr-jog ' + pos + (vez ? " vez" : "") + (nos ? " nos" : " eles") + '">' + bolha(l) +
-      '<div class="foto">' + A.avatar(a.personagem) + '<span class="cartas">' + I("style") + " " + (m ? a.cartas : 0) + "</span>" + (a.online ? "" : '<span class="off">📵</span>') + (m && !m.fim && m.pe === l ? '<span class="pe" title="Último a jogar na rodada">PÉ</span>' : "") + "</div>" +
+      '<div class="foto">' + A.avatarVivo(a.personagem) + '<span class="cartas">' + I("style") + " " + (m ? a.cartas : 0) + "</span>" + (a.online ? "" : '<span class="off">📵</span>') + (m && !m.fim && m.pe === l ? '<span class="pe" title="Último a jogar na rodada">PÉ</span>' : "") + "</div>" +
       '<b class="nome">' + esc(curto(a.nome)) + (pos === "pos-topo" ? " <span>(" + (nos ? "Nós" : "Eles") + ")</span>" : "") + "</b>" + (m && m.vistas && m.vistas.lugar === l && m.vistas.cartas.length ? '<div class="vistas">' + m.vistas.cartas.map(function (c) { return A.carta(c, { cls: "mini2" }); }).join("") + "</div>" : "") + "</div>";
   }
   function statusLinha() {
@@ -741,7 +744,7 @@
     var sob = "";
     if (ui.gritao && Date.now() - ui.gritao.t < 2300) {
       var g = V.assentos[ui.gritao.lugar];
-      if (g) sob += '<div class="tr-gritao' + (ui.gritao.monstro ? " monstro" : "") + '"><div class="foto">' + A.retratoJogo(g.personagem) + '</div><div class="carimbo">' + esc(ui.gritao.texto) + '</div><div class="quem">' + esc(curto(g.nome)) + "</div></div>";
+      if (g) sob += '<div class="tr-gritao' + (ui.gritao.monstro ? " monstro" : "") + '"><div class="foto">' + A.retratoJogo(g.personagem, "grito") + '</div><div class="carimbo">' + esc(ui.gritao.texto) + '</div><div class="quem">' + esc(curto(g.nome)) + "</div></div>";
     }
     if (ui.fimMao && Date.now() - ui.fimMao.t < 3400 && V.fase === "jogo") {
       var f = ui.fimMao;
@@ -756,7 +759,7 @@
     pinta("sobre", sob);
     var tela = document.getElementById("mesaTela");
     if (tela && ui.tremer && Date.now() - ui.tremer < 600) { tela.classList.remove("tremer"); void tela.offsetWidth; tela.classList.add("tremer"); ui.tremer = 0; }
-    if (novo) S.iniciarMusica();
+    if (novo) { S.iniciarMusica(); FotoViva.preparar(V.assentos.filter(Boolean).map(function (a) { return a.personagem === "gordinho" ? "gordinho-jogo" : a.personagem + "-corpo"; })); }
   }
 
   /* ---------------- Chat ---------------- */
@@ -852,6 +855,7 @@
     virarBaralho: function () { var p = document.querySelector(".palco"); if (p) p.classList.toggle("virada"); },
     baterBaralho: function () { var p = document.querySelector(".palco"); if (!p) return; p.classList.remove("batendo"); void p.offsetWidth; p.classList.add("batendo"); S.fx("estalo"); vibrar(80); },
     equiparTema: function (el) { A.definirTema(el.dataset.id); LS.set("tr_tema", el.dataset.id); toast("Baralho " + A.TEMAS[el.dataset.id].nome + " equipado!"); S.fx("carta"); render(); },
+    viva: function () { LS.set("tr_viva", !vivaLigada()); FotoViva.ligar(vivaLigada()); render(); },
     estalo: function () { LS.set("tr_estalo", !LS.get("tr_estalo", true)); render(); },
     regra: function (el) { enviarAcao({ tipo: "config", regra: el.dataset.v }); },
     cenario: function (el) { enviarAcao({ tipo: V.fase === "lobby" ? "config" : "cenario", cenario: el.dataset.v }); },

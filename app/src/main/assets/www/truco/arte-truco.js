@@ -9,12 +9,13 @@
   /* ---------------- Personagens ---------------- */
   var FOTOS = { barba: 1, chapeu: 1, mestre: 1, morena: 1, gordinho: 1 };
   function temFoto(id) { return !!FOTOS[id]; }
-  function retrato(id) { // corpo inteiro (seleção de personagem e grito de truco)
-    return FOTOS[id] ? '<img class="retrato-foto" src="truco/img/' + id + '-corpo.jpg" alt="" draggable="false">' : '<div class="sem-foto">?</div>';
+  function retrato(id, modo) { // corpo inteiro (seleção de personagem e grito de truco)
+    return FOTOS[id] ? FotoViva.html(id + "-corpo", '<img class="retrato-foto" src="truco/img/' + id + '-corpo.jpg" alt="" draggable="false">', "t", modo) : '<div class="sem-foto">?</div>';
   }
-  function retratoJogo(id) { // foto grande durante o jogo (gritos e animações); o Gordinho usa a de perfil
-    return id === "gordinho" ? '<img class="retrato-foto" src="truco/img/gordinho-jogo.jpg" alt="" draggable="false">' : retrato(id);
+  function retratoJogo(id, modo) { // foto grande durante o jogo (gritos e animações); o Gordinho usa a de perfil
+    return id === "gordinho" ? FotoViva.html("gordinho-jogo", '<img class="retrato-foto" src="truco/img/gordinho-jogo.jpg" alt="" draggable="false">', "t", modo) : retrato(id, modo);
   }
+  function avatarVivo(id) { return FOTOS[id] ? FotoViva.html(id + "-rosto", avatar(id), "c") : avatar(id); }
   function avatar(id, extra) {
     if (FOTOS[id]) return '<img class="avatar-foto ' + (extra || "") + '" src="truco/img/' + id + '-rosto.jpg" alt="" draggable="false">';
     return '<div class="sem-foto ' + (extra || "") + '">?</div>';
@@ -194,5 +195,5 @@
     return s + "</svg>";
   }
 
-  global.ArteTruco = { TEMAS: TEMAS, definirTema: function (t) { if (TEMAS[t]) temaAtual = t; }, tema: function () { return temaAtual; }, avatar: avatar, retrato: retrato, retratoJogo: retratoJogo, temFoto: temFoto, carta: carta, verso: verso, tentos: tentos, grao: grao, decoracaoMesa: decoracaoMesa, fundo: fundo, CENARIOS: CENARIOS, SIMBOLO: SIMBOLO };
+  global.ArteTruco = { TEMAS: TEMAS, definirTema: function (t) { if (TEMAS[t]) temaAtual = t; }, tema: function () { return temaAtual; }, avatar: avatar, avatarVivo: avatarVivo, retrato: retrato, retratoJogo: retratoJogo, temFoto: temFoto, carta: carta, verso: verso, tentos: tentos, grao: grao, decoracaoMesa: decoracaoMesa, fundo: fundo, CENARIOS: CENARIOS, SIMBOLO: SIMBOLO };
 })(window);
