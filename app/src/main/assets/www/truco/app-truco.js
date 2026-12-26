@@ -124,6 +124,7 @@
   }
   function hostDifundir() {
     if (!H) return;
+    H.motor.atualizarPrazo();
     for (var cid in H.conns) H.rede.enviar(cid, { t: "estado", v: H.motor.visao(H.conns[cid]) });
     receberVisao(H.motor.visao(H.meuId));
     if (!H.solo || H.motor.s.fase !== "lobby") {
@@ -134,7 +135,10 @@
   }
   // Robôs (e quem caiu da internet) jogam sozinhos, no ritmo de gente
   function agendarRobos() {
-    if (!H || H.tRobo) return;
+    if (!H) return;
+    // o pé mandou: o parceiro robô não fica enrolando
+    if (H.tRobo && H.motor.s.mao && H.motor.s.mao.ordem && !H.apressado) { clearTimeout(H.tRobo); H.tRobo = null; }
+    if (H.tRobo) return;
     var m = H.motor, s = m.s;
     if (s.fase !== "jogo" || !s.mao) return;
     if (s.mao.fim) {
@@ -146,6 +150,11 @@
     var id = s.assentos[pl.lugar], gente = id && !m.ehRobo(id);
     var atraso = gente ? 15000 : pl.a.tipo === "jogar" ? 1200 + Math.random() * 1600 : 1800 + Math.random() * 1700;
     if (s.mao.jogadas.length === 0 && !s.mao.mesa.length) atraso += 2600; // espera a distribuição
+    // sou o pé e o parceiro robô vai jogar: dá tempo de falar "deixa aqui" ou "faz aí"
+    var doParceiro = !gente && pl.a.tipo === "jogar" && s.mao.mesa.length === 1;
+    var idPe = s.assentos[(s.mao.inicio + 3) % 4];
+    if (doParceiro && s.mao.ordem) { atraso = 900; H.apressado = true; }
+    else { H.apressado = false; if (doParceiro && !m.ehRobo(idPe) && m.soRobosComigo(idPe)) atraso = 5000; }
     H.tRobo = setTimeout(function () {
       if (!H) return;
       H.tRobo = null;
@@ -319,11 +328,15 @@
       if (v.fase === "lobby") fecharModal();
     }
     if (v.mao && (!antes || !antes.mao || antes.mao.vez !== v.mao.vez || antes.mao.num !== v.mao.num || (antes.mao.pedido && !v.mao.pedido))) ui.vezDesde = Date.now();
+    ui.prazoAte = v.mao && v.mao.restam != null ? Date.now() + v.mao.restam : 0;
     // é a minha vez?
     if (v.mao && v.fase === "jogo" && v.mao.vez === v.meuLugar && !v.mao.pedido && !v.mao.fim && (!antes || !antes.mao || antes.mao.vez !== v.meuLugar || antes.mao.pedido)) { S.fx("vez"); vibrar(40); }
     if (v.mao && v.mao.pedido && v.mao.possoResponder && !(antes && antes.mao && antes.mao.pedido && antes.mao.pedido.valor === v.mao.pedido.valor)) vibrar(250);
     render();
   }
+  function segRestam() { return ui.prazoAte ? Math.max(0, Math.ceil((ui.prazoAte - Date.now()) / 1000)) : null; }
+  // o relógio está correndo pra mim (minha carta, resposta do truco ou mão especial)?
+  function relogioMeu() { var m = V && V.mao; return !!(m && !m.fim && (m.pedido ? m.possoResponder : m.especial && !m.especial.decidido ? m.possoDecidirEspecial : m.vez === V.meuLugar)); }
   function rel(lugar) { return V.meuLugar < 0 ? lugar : (lugar - V.meuLugar + 4) % 4; }
   function tratarEvento(e, v) {
     var as = v.assentos[e.lugar];
@@ -334,6 +347,7 @@
         S.fx(e.forte ? "estalo" : "jogar"); ui.animJogada = { lugar: e.lugar, t: Date.now(), forte: estalo };
         if (estalo) { ui.tremer = Date.now(); vibrar(120); }
         break;
+      case "tempo": toast(e.jid === v.meuId ? "⏰ Acabou o seu tempo!" : "⏰ Acabou o tempo de " + (as ? as.nome : "?")); break;
       case "bordao":
         ui.bolhas[e.lugar] = { texto: e.texto, t: Date.now(), ouro: as && as.personagem === "morena" };
         if (as && Math.random() < 0.5) S.voz(as.personagem, "reacao", as.id);
@@ -492,6 +506,7 @@
     h += '<div class="regra"><div class="ic-r">' + I("casino") + '</div><div class="txt"><b>Modalidade</b><span>' + (cfg.regra === "paulista" ? "Vira define as 4 manilhas" : "Manilhas fixas: zap, copas, espadilha e pica-fumo") + '</span></div><div class="alterna"><button data-a="regra" data-v="paulista" class="' + (cfg.regra === "paulista" ? "sel" : "") + '"' + dis + '>PAULISTA</button><button data-a="regra" data-v="mineiro" class="' + (cfg.regra === "mineiro" ? "sel" : "") + '"' + dis + ">MINEIRO</button></div></div>";
     h += '<div class="regra"><div class="ic-r">' + I("style") + '</div><div class="txt"><b>Baralho equipado</b><span>' + esc(A.TEMAS[A.tema()].nome) + ' (só no seu celular)</span></div><button class="tr-quad" data-a="baralhos">' + I("style") + "</button></div>";
     h += '<div class="regra"><div class="ic-r">' + I("sports_bar") + '</div><div class="txt"><b>Tentos</b><span>Grão que marca os pontos</span></div><div class="alterna"><button data-a="tento" data-v="milho" class="' + (cfg.tento === "milho" ? "sel" : "") + '"' + dis + '>MILHO</button><button data-a="tento" data-v="feijao" class="' + (cfg.tento === "feijao" ? "sel" : "") + '"' + dis + ">FEIJÃO</button></div></div>";
+    h += '<div class="regra quebra"><div class="ic-r">' + I("hourglass_top") + '</div><div class="txt"><b>Tempo por jogada</b><span>Acabou, o jogo solta a carta ou corre</span></div><div class="alterna">' + [15, 30, 45, 0].map(function (t) { return '<button data-a="tempo" data-v="' + t + '" class="' + (cfg.tempo === t ? "sel" : "") + '"' + dis + ">" + (t ? t + "s" : "SEM") + "</button>"; }).join("") + "</div></div>";
     h += '<div class="regra"><div class="ic-r">' + I("volume_up") + '</div><div class="txt"><b>Estalo de mesa 3D</b><span>Faísca e tremida na batida forte</span></div><button class="chave' + (LS.get("tr_estalo", true) ? " on" : "") + '" data-a="estalo"></button></div>';
     h += '<div class="cenarios">' + Object.keys(A.CENARIOS).map(function (k) { var c = A.CENARIOS[k]; return '<button class="' + (cfg.cenario === k ? "sel" : "") + '" data-a="cenario" data-v="' + k + '"' + dis + ">" + c.icone + " " + esc(c.nome) + "</button>"; }).join("") + "</div></div>";
     // resenha
@@ -576,17 +591,19 @@
     var nosT = V.meuLugar >= 0 ? V.meuLugar % 2 : 0, nos = l % 2 === nosT;
     var vez = m && !m.fim && m.vez === l && !m.pedido && !(m.especial && !m.especial.decidido);
     return '<div class="tr-jog ' + pos + (vez ? " vez" : "") + (nos ? " nos" : " eles") + '">' + bolha(l) +
-      '<div class="foto">' + A.avatar(a.personagem) + '<span class="cartas">' + I("style") + " " + (m ? a.cartas : 0) + "</span>" + (a.online ? "" : '<span class="off">📵</span>') + (m && m.distribuidor === l ? '<span class="pe" title="Deu as cartas">PÉ</span>' : "") + "</div>" +
+      '<div class="foto">' + A.avatar(a.personagem) + '<span class="cartas">' + I("style") + " " + (m ? a.cartas : 0) + "</span>" + (a.online ? "" : '<span class="off">📵</span>') + (m && !m.fim && m.pe === l ? '<span class="pe" title="Último a jogar na rodada">PÉ</span>' : "") + "</div>" +
       '<b class="nome">' + esc(curto(a.nome)) + (pos === "pos-topo" ? " <span>(" + (nos ? "Nós" : "Eles") + ")</span>" : "") + "</b></div>";
   }
   function statusLinha() {
     var m = V.mao;
     if (!m || V.fase !== "jogo") return "";
     if (m.fim) return "";
-    if (m.pedido) { var d = V.assentos[m.pedido.deLugar]; return '<span class="st vermelho">' + I("local_fire_department") + " " + esc(curto(d.nome)) + " pediu " + esc(m.pedido.nome) + (m.possoResponder ? " · responda aí embaixo" : " · esperando resposta") + "</span>"; }
-    if (m.especial && !m.especial.decidido) return '<span class="st ouro">' + I("hourglass_top") + " Mão de " + V.regra.maoEspecial + ": decidindo se joga…</span>";
+    var rs = segRestam(), aperto = rs !== null && rs <= 5;
+    if (m.pedido) { var d = V.assentos[m.pedido.deLugar]; return '<span class="st vermelho">' + I("local_fire_department") + " " + esc(curto(d.nome)) + " pediu " + esc(m.pedido.nome) + (m.possoResponder ? " · responda" : " · esperando") + (rs !== null ? " · <b class=\"rel\">" + rs + "s</b>" : "") + "</span>"; }
+    if (m.especial && !m.especial.decidido) return '<span class="st ouro">' + I("hourglass_top") + " Mão de " + V.regra.maoEspecial + ": decidindo se joga…" + (rs !== null ? " " + rs + "s" : "") + "</span>";
     var a = V.assentos[m.vez], seg = Math.max(0, Math.round((Date.now() - (ui.vezDesde || Date.now())) / 1000));
-    if (m.vez === V.meuLugar) return '<span class="st ouro">' + I("hourglass_top") + " Sua vez · " + seg + "s</span>";
+    if (rs !== null) seg = rs;
+    if (m.vez === V.meuLugar) return '<span class="st ' + (aperto ? "vermelho pulsa" : "ouro") + '">' + I("hourglass_top") + " Sua vez · " + (rs !== null ? "faltam " : "") + seg + "s</span>";
     return '<span class="st">' + I("hourglass_top") + " Pensando… <b>" + seg + "s</b> · " + esc(curto(a ? a.nome : "")) + "</span>";
   }
   function renderMesa() {
@@ -639,13 +656,17 @@
     if (V.meuLugar >= 0) {
       var minhaVez = m.vez === V.meuLugar && !m.pedido && !m.fim && !(m.especial && !m.especial.decidido);
       var distribuindo = ui.animDistribuir && Date.now() - ui.animDistribuir < 2400;
-      mm += '<div class="dica">' + (minhaVez ? "TOQUE NUMA CARTA PRA JOGAR" : "") + "</div>" + bolha(V.meuLugar);
+      mm += '<div class="dica">' + (minhaVez ? "TOQUE NUMA CARTA PRA JOGAR" : m.podeFalarDoPe ? "VOCÊ É O PÉ: FALE COM O PARCEIRO" : "") + "</div>" + bolha(V.meuLugar);
       mm += '<div class="minhas-cartas' + (minhaVez ? " ativa" : "") + '">';
       m.minhasCartas.forEach(function (c, i) {
         var man = m.forcas && m.forcas[i] >= 10;
         mm += '<button class="minha-carta' + (distribuindo ? " dist" : "") + (man ? " manilha" : "") + '" style="--i:' + i + '" data-a="jogar" data-c="' + c + '"' + (minhaVez ? "" : " disabled") + ">" + (man ? '<span class="fita">MANILHA!</span>' : "") + A.carta(c, { manilha: man }) + "</button>";
       });
-      mm += '</div><div class="tr-chips-mao"><button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
+      mm += "</div>";
+      if (m.podeFalarDoPe) mm += '<div class="tr-chips-mao pe">' +
+        '<button class="' + (m.falaPe === "deixa" ? "on" : "") + '" data-a="falarPe" data-f="deixa">' + I("pan_tool") + ' DEIXA AQUI</button>' +
+        '<button class="' + (m.falaPe === "faz" ? "on" : "") + '" data-a="falarPe" data-f="faz">' + I("swords") + " FAZ AÍ</button></div>";
+      else mm += '<div class="tr-chips-mao"><button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
         '<button class="' + (ui.coberta ? "on" : "") + '" data-a="coberta"' + (minhaVez && m.vazas.length > 0 ? "" : " disabled") + ">" + I("visibility_off") + " Carta coberta</button></div>";
     }
     pinta("mao", mm);
@@ -781,6 +802,8 @@
     regra: function (el) { enviarAcao({ tipo: "config", regra: el.dataset.v }); },
     cenario: function (el) { enviarAcao({ tipo: V.fase === "lobby" ? "config" : "cenario", cenario: el.dataset.v }); },
     tento: function (el) { enviarAcao({ tipo: "config", tento: el.dataset.v }); },
+    tempo: function (el) { enviarAcao({ tipo: "config", tempo: +el.dataset.v }); },
+    falarPe: function (el) { enviarAcao({ tipo: "pe", frase: el.dataset.f }); },
     iniciar: function () { enviarAcao({ tipo: "iniciar" }); },
     jogar: function (el) {
       var cob = ui.coberta, forte = ui.forte; ui.coberta = false; ui.forte = false;
@@ -836,6 +859,8 @@
         "<p><b>Truco Mineiro:</b> manilhas fixas, da maior para a menor: <b>4♣ (zap)</b>, <b>7♥ (copas)</b>, <b>A♠ (espadilha)</b> e <b>7♦ (pica-fumo)</b>. Depois: 3, 2, A, K, J, Q, 7, 6, 5, 4. A mão vale 2 tentos; truco 4, seis 6, nove 10, doze 12. <b>Mão de 10</b>: a dupla vê as cartas do parceiro e decide se joga (vale 4) ou corre.</p>" +
         "<p><b>Truco Paulista:</b> uma carta é virada (a vira) e a manilha é a carta seguinte. Entre as manilhas: ♣ > ♥ > ♠ > ♦. A mão vale 1; truco 3, seis 6, nove 9, doze 12. <b>Mão de 11</b> igual à mão de 10.</p>" +
         "<p><b>Botões da mesa:</b> TRUCO pede aumento na sua vez. Quando pedirem pra você: CORRER, ACEITAR ou aumentar (SEIS, NOVE, DOZE). <b>Bater forte</b> joga a carta com estalo e faísca. <b>Carta coberta</b> (a partir da 2ª rodada) joga virada para baixo e não vale nada.</p>" +
+        "<p><b>Quando você é o pé</b> (último a jogar na rodada): <b>DEIXA AQUI</b> manda o parceiro robô jogar a carta mais fraca, e <b>FAZ AÍ</b> manda ele matar com a mais forte. Se não der pra matar, ele descarta a mais fraca. Com gente de verdade na mesa, os botões só mostram a frase.</p>" +
+        "<p><b>Tempo:</b> se o tempo da jogada acabar, o jogo solta uma carta por você. Num pedido de truco sem resposta, a dupla corre. O host escolhe o tempo antes de começar.</p>" +
         "<p><b>Partida:</b> quem chegar a 12 tentos primeiro ganha. Os tentos são grãos de milho ou de feijão branco.</p></div>" +
         '<button class="tr-btn vermelho grande" data-a="fechar">BORA JOGAR</button>');
     }
@@ -861,6 +886,16 @@
     if (modo === "cliente" && C && C.entrou && Date.now() - C.ultimo > 6000) clientePerdeu();
     if (modo === "host" && H) setTimeout(hostDifundir, 500);
   });
+  // relógio da jogada: só o anfitrião decide quando acabou
+  var ultTique = Date.now();
+  setInterval(function () {
+    var agora = Date.now(), pulo = agora - ultTique; ultTique = agora;
+    if (modo === "host" && H) {
+      if (pulo > 4000 && H.motor.prazo) { H.motor.prazo.ate += pulo; hostDifundir(); } // app ficou em segundo plano: não desconta
+      else if (H.motor.conferirTempo()) hostDifundir();
+    }
+    if (V && V.fase === "jogo" && relogioMeu()) { var r = segRestam(); if (r !== null && r > 0 && r <= 5) { S.fx("vez"); vibrar(60); } }
+  }, 1000);
   // relógio do "Pensando…"
   setInterval(function () { if (V && V.fase === "jogo" && ui.shell === "mesa" && !ui.tela) pinta("status", statusLinha()); }, 1000);
   // atualiza bolhas e animações que expiram

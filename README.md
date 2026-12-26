@@ -84,6 +84,7 @@ Para testar no computador sem celular: rode um servidor na pasta `www` e abra
 
 Na tela inicial do app, escolha **Truco**. Mesa de 4 em duplas (robôs completam as vagas),
 Truco Mineiro ou Paulista, 4 malandros (Mestre Valdo, Morena do Ás, Juninho do Chapéu e Barbudo),
+limite de tempo por jogada, botões do pé ("Deixa aqui" e "Faz aí"),
 visual "Tavolagem Truco Raiz", baralhos com 4 cores de costas, batida forte, bordões e tento de milho ou feijão.
 
 | O quê | Arquivo |

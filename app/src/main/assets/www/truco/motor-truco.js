@@ -13,6 +13,8 @@
     paulista: { nome: "Truco Paulista", alvo: 12, valores: [1, 3, 6, 9, 12], maoEspecial: 11, valorEspecial: 3, fugaEspecial: 1 }
   };
   var NOMES_PEDIDO = { 1: "", 2: "", 3: "TRUCO", 4: "TRUCO", 6: "SEIS", 9: "NOVE", 10: "NOVE", 12: "DOZE" };
+  var TEMPOS = [0, 15, 30, 45]; // segundos por jogada (0 = sem limite)
+  var FRASES_PE = { deixa: "DEIXA AQUI!", faz: "FAZ AÍ!" };
   var PALAVRA = { TRUCO: "truco", SEIS: "seis", NOVE: "nove", DOZE: "doze" };
 
   // Os malandros da mesa (fotos do jogo). Os números são só o estilo de cada um: não mudam as regras.
@@ -39,9 +41,11 @@
     this.s = opts.estado || {
       codigo: opts.codigo || "", fase: "lobby", hostId: null,
       jogadores: {}, assentos: [null, null, null, null],
-      config: { regra: "mineiro", cenario: "rancho", tento: "milho" },
+      config: { regra: "mineiro", cenario: "rancho", tento: "milho", tempo: 30 },
       placar: [0, 0], partidas: [0, 0], mao: null, chat: [], eventos: [], seq: 1, distribuidor: 3
     };
+    if (TEMPOS.indexOf(this.s.config.tempo) < 0) this.s.config.tempo = 30; // mesa salva em versão antiga
+    this.prazo = null; // relógio da jogada: fica fora do estado salvo, então recomeça ao reabrir a mesa
   }
   Truco.PERSONAGENS = PERSONAGENS;
   Truco.REGRAS = REGRAS;
@@ -159,6 +163,7 @@
         if (!ehHost || s.fase !== "lobby") return { ok: false, erro: "Só o anfitrião muda as regras, antes de começar." };
         if (a.regra && REGRAS[a.regra]) s.config.regra = a.regra;
         if (a.cenario) s.config.cenario = String(a.cenario).slice(0, 20);
+        if (TEMPOS.indexOf(a.tempo) >= 0) s.config.tempo = a.tempo;
         if (a.tento === "milho" || a.tento === "feijao") s.config.tento = a.tento;
         return { ok: true };
       }
@@ -189,6 +194,7 @@
         this.evento({ tipo: "bordao", lugar: this.lugarDe(jid), jid: jid, texto: t2 });
         return { ok: true };
       }
+      case "pe": return this.falarDoPe(jid, a.frase);
       case "truco": return this.pedirTruco(jid);
       case "responder": return this.responder(jid, a.resposta);
       case "maoEspecial": return this.decidirMaoEspecial(jid, a.jogar);
@@ -277,8 +283,76 @@
     return { ok: true };
   };
 
+  /* ---------------- O pé fala com o parceiro ----------------
+     O pé (último a jogar na rodada) pode dizer "Deixa aqui" ou "Faz aí" antes do parceiro jogar.
+     Com a mesa só de robôs, o parceiro obedece. Com gente de verdade na mesa, é só a frase. */
+  P.podeFalarDoPe = function (jid) {
+    var s = this.s, m = s.mao, l = this.lugarDe(jid);
+    if (s.fase !== "jogo" || !m || m.fim || m.pedido || l < 0) return false;
+    if (m.especial && !m.especial.decidido) return false;
+    if ((m.inicio + 3) % 4 !== l) return false;
+    return m.mesa.length < 2; // o parceiro é o segundo a jogar
+  };
+  P.soRobosComigo = function (jid) { var self = this; return this.s.assentos.every(function (id) { return id === jid || self.ehRobo(id); }); };
+  P.falarDoPe = function (jid, frase) {
+    if (!FRASES_PE[frase]) return { ok: false };
+    if (!this.podeFalarDoPe(jid)) return { ok: false, erro: "Só o pé fala isso, antes do parceiro jogar." };
+    var m = this.s.mao, l = this.lugarDe(jid);
+    if (m.falaPe === frase) return { ok: true };
+    if (m.falaPe && this.agora() - m.falaPeEm < 1000) return { ok: false, erro: "Calma, uma de cada vez!" };
+    m.falaPe = frase; m.falaPeEm = this.agora();
+    if (this.soRobosComigo(jid)) m.ordem = frase;
+    this.evento({ tipo: "bordao", lugar: l, jid: jid, texto: FRASES_PE[frase] });
+    return { ok: true };
+  };
+  // Carta que o parceiro robô joga quando recebe ordem do pé
+  P.cartaDaOrdem = function (lugar, ordem) {
+    var m = this.s.mao, self = this;
+    var cs = m.maos[lugar].slice().sort(function (a, b) { return self.forca(a) - self.forca(b); });
+    if (ordem === "deixa") return cs[0];
+    var max = -1;
+    m.mesa.forEach(function (j) { if (!j.coberta) max = Math.max(max, self.forca(j.carta)); });
+    var forte = cs[cs.length - 1];
+    return this.forca(forte) > max ? forte : cs[0]; // não mata? descarta a mais fraca
+  };
+
+  /* ---------------- Limite de tempo ---------------- */
+  // Quem a mesa está esperando agora (só gente online: robôs e quem caiu já jogam sozinhos)
+  P.esperando = function () {
+    var s = this.s, m = s.mao, self = this;
+    if (s.fase !== "jogo" || !m || m.fim) return null;
+    var tipo, lugares;
+    if (m.especial && !m.especial.decidido) { tipo = "especial"; lugares = [m.especial.time, m.especial.time + 2]; }
+    else if (m.pedido) { tipo = "responder"; lugares = [1 - m.pedido.deTime, 3 - m.pedido.deTime]; }
+    else { tipo = "jogar"; lugares = [m.vez]; }
+    lugares = lugares.filter(function (l) { var id = s.assentos[l]; return !self.ehRobo(id) && s.jogadores[id].online; });
+    if (!lugares.length) return null;
+    return { tipo: tipo, lugares: lugares, chave: [m.num, m.jogadas.length, tipo, m.pedido ? m.pedido.valor : 0, m.valor].join("-") };
+  };
+  P.atualizarPrazo = function () {
+    var e = this.s.config.tempo ? this.esperando() : null;
+    if (!e) { this.prazo = null; return; }
+    if (this.prazo && this.prazo.chave === e.chave) return;
+    var folga = this.s.mao.jogadas.length ? 0 : 2600; // espera a distribuição das cartas
+    this.prazo = { chave: e.chave, ate: this.agora() + this.s.config.tempo * 1000 + folga };
+  };
+  // Acabou o tempo: joga uma carta sozinho, ou corre do pedido. Devolve true se mudou alguma coisa.
+  P.conferirTempo = function () {
+    this.atualizarPrazo();
+    if (!this.prazo || this.agora() < this.prazo.ate) return false;
+    var e = this.esperando(), l = e.lugares[0], id = this.s.assentos[l];
+    this.prazo = null;
+    this.evento({ tipo: "tempo", lugar: l, jid: id });
+    this.sistema("⏰ Acabou o tempo de " + this.nome(id) + (e.tipo === "jogar" ? ": o jogo soltou uma carta." : ": a dupla correu."));
+    if (e.tipo === "jogar") this.jogar(id, this.escolherCarta(l), false, false);
+    else if (e.tipo === "responder") this.responder(id, "corro");
+    else this.decidirMaoEspecial(id, false);
+    return true;
+  };
+
   P.fecharVaza = function () {
     var s = this.s, m = s.mao, self = this;
+    m.ordem = null; m.falaPe = null;
     var max = -1;
     m.mesa.forEach(function (j) { var f = j.coberta ? -1 : self.forca(j.carta); if (f > max) max = f; });
     var melhores = m.mesa.filter(function (j) { return !j.coberta && self.forca(j.carta) === max; });
@@ -464,6 +538,8 @@
     if (m.especial && !m.especial.decidido) return null;
     var lv = m.vez, id = s.assentos[lv];
     if (!(this.ehRobo(id) || !s.jogadores[id].online)) return null;
+    // o pé mandou: o parceiro obedece
+    if (m.ordem && lv === (m.inicio + 1) % 4 && this.ehRobo(id)) return { lugar: lv, a: { tipo: "jogar", carta: this.cartaDaOrdem(lv, m.ordem) } };
     // pedir truco?
     if (this.podeTrucar(id)) {
       var fm = this.forcaMao(lv);
@@ -514,6 +590,8 @@
         pedido: m.pedido ? { valor: m.pedido.valor, nome: NOMES_PEDIDO[m.pedido.valor], deTime: m.pedido.deTime, deLugar: m.pedido.deLugar, nomeAumento: NOMES_PEDIDO[this.proximoValor()] || "" } : null,
         especial: m.especial, ferro: !!m.ferro, fim: m.fim,
         minhasCartas: eu >= 0 ? m.maos[eu].slice() : [],
+        restam: this.prazo ? Math.max(0, this.prazo.ate - this.agora()) : null,
+        pe: (m.inicio + 3) % 4, podeFalarDoPe: this.podeFalarDoPe(jid), falaPe: eu === (m.inicio + 3) % 4 ? m.falaPe || null : null,
         podeTruco: eu >= 0 && this.podeTrucar(jid),
         possoResponder: !!(m.pedido && eu >= 0 && time(eu) !== m.pedido.deTime && !m.fim),
         possoDecidirEspecial: !!(m.especial && !m.especial.decidido && eu >= 0 && time(eu) === m.especial.time),

@@ -359,6 +359,10 @@ body.truco .rolagem { position: relative; z-index: 1; flex: 1; overflow-y: auto;
 .tr-chips-mao button { background: rgba(19,13,10,.85); border: 1px solid rgba(255,255,255,.1); color: var(--txt); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
 .tr-chips-mao button.on { background: var(--ouro); color: #2a1a05; }
 .tr-chips-mao button:disabled { opacity: .45; }
+.tr-chips-mao.pe { position: relative; z-index: 6; }
+.tr-chips-mao.pe button { background: var(--verm); border-color: transparent; color: #fff; padding: 9px 14px; font-weight: 800; letter-spacing: .02em; }
+.tr-chips-mao.pe button.on { background: var(--ouro); color: #2a1a05; }
+.tr-status .st.vermelho b { color: #fff; }
 
 /* barra de ações */
 .tr-acoes { background: rgba(33,26,23,.98); border-radius: 14px 14px 0 0; padding: 10px 10px calc(8px + var(--seguro-baixo, 0px)); border-top: 1px solid rgba(229,169,60,.2); }
@@ -428,3 +432,5 @@ input[type=range] { width: 100%; accent-color: var(--verm); }
 body.truco #toasts { top: auto; bottom: calc(196px + var(--seguro-baixo, 0px)); }
 .tr-jog.pos-topo { width: auto; }
 .tr-jog.pos-topo .nome { max-width: 200px; }
+.regra.quebra { flex-wrap: wrap; } .regra.quebra .txt { flex: 1 1 60%; } .regra.quebra .alterna { width: 100%; } .regra.quebra .alterna button { flex: 1; }
+.tr-mao .dica:not(:empty) { position: relative; z-index: 5; width: fit-content; margin-left: auto; margin-right: auto; background: rgba(19,13,10,.85); border-radius: 10px; padding: 1px 10px; }
