@@ -22,7 +22,14 @@
     { id: "mestre", nome: "Mestre Valdo", titulo: "O terror da mesa", desc: "Joga truco nesse balcão há mais de 40 anos. Se gritar truco, ele dobra sorrindo.", naipe: "♠ Espadilha", blefe: 98, resenha: 120, atrib: [95, 90, 85, 80], habilidade: "Grito de mão de ferro: quando pede truco, ainda solta uma provocação." },
     { id: "morena", nome: "Morena do Ás", titulo: "Rainha do blefe", desc: "Sorriso de quem tem a espadilha guardada na mão. Ninguém lê o jogo dela.", naipe: "♥ Copas", blefe: 96, resenha: 115, atrib: [97, 88, 70, 86], habilidade: "Deboche elegante: as provocações dela aparecem em dourado." },
     { id: "chapeu", nome: "Juninho do Chapéu", titulo: "Cria do rancho", desc: "Óculos escuros para ninguém ler o blefe. Bate a carta na mesa sem dó.", naipe: "♣ Zap", blefe: 88, resenha: 110, atrib: [85, 92, 96, 75], habilidade: "Tapa relâmpago: a batida forte dele faz mais faísca." },
-    { id: "barba", nome: "Barbudo", titulo: "Intimidação fria", desc: "Cara fechada, carta boa. Nunca ri antes de ver o zap na mesa.", naipe: "♦ Pica-fumo", blefe: 90, resenha: 95, atrib: [90, 78, 88, 84], habilidade: "Olhar gelado: ninguém sabe se ele tem manilha." }
+    { id: "barba", nome: "Barbudo", titulo: "Intimidação fria", desc: "Cara fechada, carta boa. Nunca ri antes de ver o zap na mesa.", naipe: "♦ Pica-fumo", blefe: 90, resenha: 95, atrib: [90, 78, 88, 84], habilidade: "Olhar gelado: ninguém sabe se ele tem manilha." },
+    { id: "gordinho", nome: "Gordinho Vida Loka", titulo: "Jogador lendário de truco", desc: "“No truco eu não jogo… eu amasso!”", naipe: "♣ Zap", blefe: 99, resenha: 125, atrib: [99, 94, 87, 82], bordao: "NO TRUCO EU NÃO JOGO… EU AMASSO!",
+      poderes: [
+        ["Blefe monstro", "Quando você pede truco, os robôs caem mais fácil, mesmo com mão ruim."],
+        ["Grito de truco", "Seu pedido intimida: até o fim da mão, os adversários não pedem nem aumentam."],
+        ["Olhar de malandro", "Quando pedem truco pra você, ele avisa se cheira a blefe. Acerta 8 em cada 10."],
+        ["Carta na manga", "Uma vez por partida, na sua vez, troca sua carta mais fraca por uma melhor."]
+      ] }
   ];
   var NOMES_ROBOS = ["Robô Tonho", "Robô Dita", "Robô Vavá", "Robô Quinha", "Robô Bastião", "Robô Nena"];
 
@@ -195,6 +202,7 @@
         this.evento({ tipo: "bordao", lugar: this.lugarDe(jid), jid: jid, texto: t2 });
         return { ok: true };
       }
+      case "manga": return this.usarManga(jid);
       case "pe": return this.falarDoPe(jid, a.frase);
       case "truco": return this.pedirTruco(jid);
       case "responder": return this.responder(jid, a.resposta);
@@ -228,6 +236,7 @@
     var sem = s.assentos.filter(function (id) { return !s.jogadores[id].personagem; }).map(function (id) { return s.jogadores[id].nome; });
     if (sem.length) return { ok: false, erro: "Falta escolher personagem: " + sem.join(", ") + "." };
     s.placar = [0, 0];
+    s.mangaUsada = false;
     s.fase = "jogo";
     this.prepararQuadro();
     s.distribuidor = Math.floor(this.rand() * 4);
@@ -316,6 +325,39 @@
     m.mesa.forEach(function (j) { if (!j.coberta) max = Math.max(max, self.forca(j.carta)); });
     var forte = cs[cs.length - 1];
     return this.forca(forte) > max ? forte : cs[0]; // não mata? descarta a mais fraca
+  };
+
+  /* ---------------- Poderes do Gordinho Vida Loka ----------------
+     Só valem quando uma pessoa joga com ele numa mesa de robôs. Com mais gente na mesa, todo mundo joga igual. */
+  P.temPoder = function (lugar) {
+    var id = this.s.assentos[lugar], j = id && this.s.jogadores[id];
+    return !!(j && !j.robo && j.personagem === "gordinho" && this.soRobosComigo(id));
+  };
+  P.podeManga = function (jid) {
+    var l = this.lugarDe(jid);
+    return l >= 0 && this.temPoder(l) && !this.s.mangaUsada && !this.podeAgir(jid) && this.s.mao.maos[l].length > 0;
+  };
+  P.usarManga = function (jid) {
+    if (!this.podeManga(jid)) return { ok: false, erro: this.s.mangaUsada ? "A carta na manga já foi usada nesta partida." : "Agora não dá para usar a carta na manga." };
+    var s = this.s, m = s.mao, l = this.lugarDe(jid), self = this;
+    var fora = m.jogadas.map(function (j) { return j.carta; }).concat(m.maos[0], m.maos[1], m.maos[2], m.maos[3], m.vira ? [m.vira] : []);
+    var fraca = m.maos[l].slice().sort(function (a, b) { return self.forca(a) - self.forca(b); })[0], f = this.forca(fraca);
+    var melhores = baralho().filter(function (c) { return fora.indexOf(c) < 0 && self.forca(c) > f; });
+    var boas = melhores.filter(function (c) { return self.forca(c) >= 7; }); // ás, dois, três ou manilha
+    if (boas.length) melhores = boas;
+    if (!melhores.length) return { ok: false, erro: "Sua mão já é a melhor que dá!" };
+    var nova = melhores[Math.floor(this.rand() * melhores.length)];
+    m.maos[l][m.maos[l].indexOf(fraca)] = nova;
+    s.mangaUsada = true;
+    this.evento({ tipo: "manga", lugar: l, jid: jid });
+    return { ok: true, saiu: fraca, entrou: nova };
+  };
+  // Olhar de malandro: palpite sobre o pedido do adversário (certo em 80% das vezes)
+  P.lerPedido = function (l) {
+    var alvo = 1 - time(l), blefe = this.forcaMao(l) <= 6;
+    if (!this.temPoder(alvo) && !this.temPoder(alvo + 2)) return null;
+    if (this.rand() < 0.2) blefe = !blefe;
+    return blefe ? "blefe" : "forte";
   };
 
   /* ---------------- Limite de tempo ---------------- */
@@ -489,8 +531,9 @@
     var s = this.s, m = s.mao;
     if (!this.podeTrucar(jid)) return { ok: false, erro: m && m.especial ? "Na mão de " + this.regra().maoEspecial + " não tem truco." : m && m.ferro ? "Na mão de ferro não tem truco." : "Agora não dá para pedir." };
     var l = this.lugarDe(jid), v = this.proximoValor(), nome = NOMES_PEDIDO[v];
-    m.pedido = { valor: v, deTime: time(l), deLugar: l, anterior: m.valor, respostas: {} };
-    this.evento({ tipo: "grito", lugar: l, jid: jid, palavra: PALAVRA[nome], texto: nome + "!" });
+    m.pedido = { valor: v, deTime: time(l), deLugar: l, anterior: m.valor, respostas: {}, leitura: this.lerPedido(l) };
+    if (this.temPoder(l)) m.intimidado = 1 - time(l);
+    this.evento({ tipo: "grito", lugar: l, jid: jid, palavra: PALAVRA[nome], texto: nome + "!", monstro: this.temPoder(l) });
     return { ok: true };
   };
   P.responder = function (jid, resp) {
@@ -515,8 +558,9 @@
       var nv = vs[i + 1], nome = NOMES_PEDIDO[nv];
       m.valor = pe.valor;           // aumentar = aceitar o pedido anterior
       m.ultimoAumento = pe.deTime;
-      m.pedido = { valor: nv, deTime: time(l), deLugar: l, anterior: pe.valor, respostas: {} };
-      this.evento({ tipo: "grito", lugar: l, jid: jid, palavra: PALAVRA[nome], texto: nome + "!" });
+      m.pedido = { valor: nv, deTime: time(l), deLugar: l, anterior: pe.valor, respostas: {}, leitura: this.lerPedido(l) };
+      if (this.temPoder(l)) m.intimidado = 1 - time(l);
+      this.evento({ tipo: "grito", lugar: l, jid: jid, palavra: PALAVRA[nome], texto: nome + "!", monstro: this.temPoder(l) });
       return { ok: true };
     }
     return { ok: false };
@@ -543,7 +587,7 @@
   P.novaPartida = function () {
     var s = this.s;
     if (s.fase !== "fim") return { ok: false };
-    s.placar = [0, 0]; s.fase = "jogo"; s.vencedor = null; s.mao = null;
+    s.placar = [0, 0]; s.fase = "jogo"; s.vencedor = null; s.mao = null; s.mangaUsada = false;
     this.prepararQuadro();
     this.sistema("Nova partida!");
     this.novaMao();
@@ -584,7 +628,8 @@
       if (humanoOnlineNoTime(tr)) return null;
       var lr = robosDoTime(tr)[0], fr = this.forcaMao(lr) + this.forcaMao((lr + 2) % 4) * 0.5;
       var exige = { 3: 3.5, 4: 3.5, 6: 5.5, 9: 7, 10: 7, 12: 8.5 }[m.pedido.valor] || 5;
-      var resp = fr >= exige + 4 && this.proximoValor() !== null && rand() < 0.5 ? "aumento" : (fr >= exige || rand() < 0.12) ? "aceito" : "corro";
+      var cai = this.temPoder(m.pedido.deLugar) ? 0.4 : 0.12; // blefe monstro: aceitam mais com mão ruim
+      var resp = m.intimidado !== tr && fr >= exige + 4 && this.proximoValor() !== null && rand() < 0.5 ? "aumento" : (fr >= exige || rand() < cai) ? "aceito" : "corro";
       return { lugar: lr, a: { tipo: "responder", resposta: resp } };
     }
     if (m.especial && !m.especial.decidido) return null;
@@ -593,7 +638,7 @@
     // o pé mandou: o parceiro obedece
     if (m.ordem && lv === (m.inicio + 1) % 4 && this.ehRobo(id)) return { lugar: lv, a: { tipo: "jogar", carta: this.cartaDaOrdem(lv, m.ordem) } };
     // pedir truco?
-    if (this.podeTrucar(id)) {
+    if (this.podeTrucar(id) && m.intimidado !== time(lv)) {
       var fm = this.forcaMao(lv);
       if ((fm > 9 && rand() < 0.45) || (fm > 6 && rand() < 0.15) || rand() < 0.04) return { lugar: lv, a: { tipo: "truco" } };
     }
@@ -644,6 +689,8 @@
         minhasCartas: eu >= 0 ? m.maos[eu].slice() : [],
         restam: this.prazo ? Math.max(0, this.prazo.ate - this.agora()) : null,
         pe: (m.inicio + 3) % 4, podeFalarDoPe: this.podeFalarDoPe(jid), falaPe: eu === (m.inicio + 3) % 4 ? m.falaPe || null : null,
+        poder: eu >= 0 && this.temPoder(eu), podeManga: this.podeManga(jid), mangaUsada: !!s.mangaUsada,
+        leitura: m.pedido && eu >= 0 && time(eu) !== m.pedido.deTime && this.temPoder(eu) ? m.pedido.leitura || null : null,
         podeTruco: eu >= 0 && this.podeTrucar(jid),
         possoResponder: !!(m.pedido && eu >= 0 && time(eu) !== m.pedido.deTime && !m.fim),
         possoDecidirEspecial: !!(m.especial && !m.especial.decidido && eu >= 0 && time(eu) === m.especial.time),

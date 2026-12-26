@@ -434,3 +434,7 @@ body.truco #toasts { top: auto; bottom: calc(196px + var(--seguro-baixo, 0px)); 
 .tr-jog.pos-topo .nome { max-width: 200px; }
 .regra.quebra { flex-wrap: wrap; } .regra.quebra .txt { flex: 1 1 60%; } .regra.quebra .alterna { width: 100%; } .regra.quebra .alterna button { flex: 1; }
 .tr-mao .dica:not(:empty) { position: relative; z-index: 5; width: fit-content; margin-left: auto; margin-right: auto; background: rgba(19,13,10,.85); border-radius: 10px; padding: 1px 10px; }
+.tr-chips-mao.tres { gap: 6px; } .tr-chips-mao.tres button { padding: 6px 7px; font-size: 12px; white-space: nowrap; }
+.tr-chips-mao .manga:not(:disabled) { background: var(--ouro); color: #2a1a05; }
+.tr-poderes .habil { margin-top: 8px; } .tr-poderes > p { margin: 10px 0 0; }
+.tr-gritao.monstro .foto { border-color: var(--verm); box-shadow: 0 0 0 6px rgba(250,188,77,.5), 0 0 60px 20px rgba(211,47,47,.7); } .tr-gritao.monstro .carimbo { font-size: 50px; }

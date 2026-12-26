@@ -87,7 +87,7 @@
     ui.cena = true;
     S.fx("cena" + mc.tipo);
     ui.tCena = setTimeout(function () { if (ui.cena) { vibrar(250); if (g) S.voz(g.personagem, mc.tipo === "toco" ? "toco" : "reacao", g.id); } }, 2250);
-    CenaBoi.tocar({ tipo: mc.tipo, raizes: d.raizes, paraNos: !ganhamos, foto: g ? A.retrato(g.personagem) : "", quem: g ? esc(curto(g.nome)) : "", sub: sub }, function () { clearTimeout(ui.tCena); ui.cena = false; if (V) render(); });
+    CenaBoi.tocar({ tipo: mc.tipo, raizes: d.raizes, paraNos: !ganhamos, foto: g ? A.retratoJogo(g.personagem) : "", quem: g ? esc(curto(g.nome)) : "", sub: sub }, function () { clearTimeout(ui.tCena); ui.cena = false; if (V) render(); });
   }
 
   /* ================= ANFITRIÃO ================= */
@@ -396,6 +396,7 @@
         S.fx(e.forte ? "estalo" : "jogar"); ui.animJogada = { lugar: e.lugar, t: Date.now(), forte: estalo };
         if (estalo) { ui.tremer = Date.now(); vibrar(120); }
         break;
+      case "manga": S.fx("carta"); ui.manga = Date.now(); ui.bolhas[e.lugar] = { texto: "CARTA NA MANGA!", t: Date.now(), ouro: true }; break;
       case "tempo": toast(e.jid === v.meuId ? "⏰ Acabou o seu tempo!" : "⏰ Acabou o tempo de " + (as ? as.nome : "?")); break;
       case "bordao":
         ui.bolhas[e.lugar] = { texto: e.texto, t: Date.now(), ouro: as && as.personagem === "morena" };
@@ -406,7 +407,7 @@
         S.fx("murro");
         var falou = as ? S.voz(as.personagem, e.palavra, as.id) : false;
         if (!falou) S.fx("alarde");
-        if (["truco", "seis", "nove", "doze"].indexOf(e.palavra) >= 0) { ui.gritao = { lugar: e.lugar, texto: e.texto, t: Date.now() }; setTimeout(render, 2400); }
+        if (["truco", "seis", "nove", "doze"].indexOf(e.palavra) >= 0) { ui.gritao = { lugar: e.lugar, texto: e.texto, t: Date.now(), monstro: e.monstro }; setTimeout(render, 2400); if (e.monstro) setTimeout(function () { S.fx("estalo"); vibrar(300); ui.tremer = Date.now(); render(); }, 420); }
         // o Mestre Valdo ainda provoca depois de pedir truco
         if (as && as.personagem === "mestre" && e.palavra === "truco" && !(S.vozesCustom[as.id] && S.vozesCustom[as.id].truco)) setTimeout(function () { S.voz("mestre", "provoca"); }, 750);
         ui.bolhas[e.lugar] = { texto: e.texto, t: Date.now(), grito: true };
@@ -594,15 +595,16 @@
       h += '<button class="mini-pers' + (p.id === foco ? " foco" : "") + (p.id === meu ? " meu" : "") + '" data-a="focoPers" data-id="' + p.id + '">' + A.avatar(p.id) + "<b>" + esc(p.nome.split(" ")[0]) + "</b><small>" + (p.id === meu ? "Selecionado" : d ? (d.robo ? "com robô" : "com " + esc(d.nome.split(" ")[0])) : "Livre") + "</small></button>";
     });
     h += "</div>";
+    if (P.poderes) h += '<div class="tr-cartao tr-poderes"><h3>' + I("bolt") + ' HABILIDADES</h3>' + P.poderes.map(function (x, i) { return '<div class="habil">' + I(["casino", "record_voice_over", "stars", "style"][i]) + "<div><b>" + esc(x[0].toUpperCase()) + "</b><p>" + esc(x[1]) + "</p></div></div>"; }).join("") + '<p class="mudo pequeno">Valem quando você joga com ele contra robôs. Com amigos na mesa, todo mundo joga igual.</p></div>';
     var falas = S.falas(foco);
     h += '<div class="tr-cartao tr-bordoes"><div class="cab"><h3>' + I("record_voice_over") + " BORDÕES &amp; GRITO DE TRUCO</h3></div><small class=\"rot\">VOZ OFICIAL DUBLADA</small>";
     if (!falas.length) h += '<div class="vazio">Ainda sem voz gravada para este malandro. Grave a sua!</div>';
     falas.forEach(function (f, i) { h += '<button class="fala" data-a="ouvirFala" data-id="' + foco + '" data-p="' + f.palavra + '"><span class="play' + (i % 2 ? " ouro" : "") + '">' + I("play_arrow") + "</span><span><b>" + esc(f.rotulo) + "</b><small>" + esc(P.nome.toUpperCase()) + "</small></span></button>"; });
     h += '<button class="tr-mini ouro largo" data-a="vozes">' + I("mic") + " Gravar a minha voz para os gritos</button></div>";
     var nomesAt = ["Força do blefe &amp; cara de pau", "Resenha &amp; desestabilização", "Velocidade da batida na mesa", "Sorte no vira &amp; manilhas"], cores = ["vermelho", "ouro", "verde", "ouro"];
-    h += '<div class="tr-cartao tr-atributos"><h3>' + I("sports_esports") + " ATRIBUTOS &amp; ESTILO</h3><small class=\"rot\">SÓ PRA RESENHA: NÃO MUDAM AS REGRAS</small>" +
+    h += '<div class="tr-cartao tr-atributos"><h3>' + I("sports_esports") + " ATRIBUTOS &amp; ESTILO</h3><small class=\"rot\">" + (P.poderes ? "AS BARRAS SÃO SÓ PRA RESENHA" : "SÓ PRA RESENHA: NÃO MUDAM AS REGRAS") + "</small>" +
       P.atrib.map(function (v, i) { return '<div class="barra"><div class="r"><span>' + nomesAt[i] + "</span><b>" + v + '%</b></div><div class="trilho"><i class="' + cores[i] + '" style="width:' + v + '%"></i></div></div>'; }).join("") +
-      '<div class="habil">' + I("bolt") + "<div><b>ESTILO DE JOGO</b><p>" + esc(P.habilidade) + "</p></div></div></div></div>";
+      (P.poderes ? "" : '<div class="habil">' + I("bolt") + "<div><b>ESTILO DE JOGO</b><p>" + esc(P.habilidade) + "</p></div></div>") + "</div></div>";
     pinta("corpo", h);
     var bloqueado = dono && !dono.robo;
     pinta("base", '<button class="tr-btn vermelho largo" data-a="equipar" data-id="' + foco + '"' + (bloqueado ? " disabled" : "") + ">" + I("check_circle") + " " + (bloqueado ? "COM " + esc(dono.nome.toUpperCase()) : foco === meu ? "JÁ EQUIPADO" : "EQUIPAR NO JOGO") + "</button>");
@@ -706,7 +708,7 @@
     if (V.meuLugar >= 0) {
       var minhaVez = m.vez === V.meuLugar && !m.pedido && !m.fim && !(m.especial && !m.especial.decidido);
       var distribuindo = ui.animDistribuir && Date.now() - ui.animDistribuir < 2400;
-      mm += '<div class="dica">' + (minhaVez ? "TOQUE NUMA CARTA PRA JOGAR" : m.podeFalarDoPe ? "VOCÊ É O PÉ: FALE COM O PARCEIRO" : "") + "</div>" + bolha(V.meuLugar);
+      mm += '<div class="dica">' + (minhaVez ? "TOQUE NUMA CARTA PRA JOGAR" : m.podeFalarDoPe ? "VOCÊ É O PÉ: FALE COM O PARCEIRO" : m.leitura ? (m.leitura === "blefe" ? "OLHAR DE MALANDRO: CHEIRA A BLEFE!" : "OLHAR DE MALANDRO: TEM CARTA BOA") : "") + "</div>" + bolha(V.meuLugar);
       mm += '<div class="minhas-cartas' + (minhaVez ? " ativa" : "") + '">';
       m.minhasCartas.forEach(function (c, i) {
         var man = m.forcas && m.forcas[i] >= 10;
@@ -716,7 +718,7 @@
       if (m.podeFalarDoPe) mm += '<div class="tr-chips-mao pe">' +
         '<button class="' + (m.falaPe === "deixa" ? "on" : "") + '" data-a="falarPe" data-f="deixa">' + I("pan_tool") + ' DEIXA AQUI</button>' +
         '<button class="' + (m.falaPe === "faz" ? "on" : "") + '" data-a="falarPe" data-f="faz">' + I("swords") + " FAZ AÍ</button></div>";
-      else mm += '<div class="tr-chips-mao"><button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
+      else mm += '<div class="tr-chips-mao' + (m.poder ? " tres" : "") + '">' + (m.poder ? '<button class="manga" data-a="manga"' + (m.podeManga ? "" : " disabled") + ">" + I("style") + (m.mangaUsada ? " Usada" : " Manga") + "</button>" : "") + '<button class="' + (ui.forte ? "on" : "") + '" data-a="forte"' + (minhaVez ? "" : " disabled") + ">" + I("pan_tool") + " Bater forte!</button>" +
         '<button class="' + (ui.coberta ? "on" : "") + '" data-a="coberta"' + (minhaVez && m.vazas.length > 0 ? "" : " disabled") + ">" + I("visibility_off") + " Carta coberta</button></div>";
     }
     pinta("mao", mm);
@@ -731,13 +733,13 @@
         '<button class="tr-acao truco" data-a="' + (resp ? "responder" : "truco") + '" data-r="aumento"' + (trucoOk ? "" : " disabled") + ">" + I("local_fire_department") + " <b>" + esc(rotTruco) + "</b></button>" +
         '<button class="tr-acao aceitar" data-a="responder" data-r="aceito"' + (resp ? "" : " disabled") + "><b>ACEITAR</b><small>" + (resp ? "VALE " + pe.valor : "CAI DENTRO!") + "</small></button></div>";
     }
-    ab += '<div class="linha2"><div class="bordoes">' + BORDOES.map(function (b) { return '<button data-a="bordao" data-t="' + esc(b) + '">' + I("record_voice_over") + ' "' + esc(b) + '"</button>'; }).join("") + "</div></div>";
+    ab += '<div class="linha2"><div class="bordoes">' + (PERS[meuPersonagem()] && PERS[meuPersonagem()].bordao ? [PERS[meuPersonagem()].bordao] : []).concat(BORDOES).map(function (b) { return '<button data-a="bordao" data-t="' + esc(b) + '">' + I("record_voice_over") + ' "' + esc(b) + '"</button>'; }).join("") + "</div></div>";
     pinta("acoesBar", ab);
     // sobreposições que não tapam os botões
     var sob = "";
     if (ui.gritao && Date.now() - ui.gritao.t < 2300) {
       var g = V.assentos[ui.gritao.lugar];
-      if (g) sob += '<div class="tr-gritao"><div class="foto">' + A.retrato(g.personagem) + '</div><div class="carimbo">' + esc(ui.gritao.texto) + '</div><div class="quem">' + esc(curto(g.nome)) + "</div></div>";
+      if (g) sob += '<div class="tr-gritao' + (ui.gritao.monstro ? " monstro" : "") + '"><div class="foto">' + A.retratoJogo(g.personagem) + '</div><div class="carimbo">' + esc(ui.gritao.texto) + '</div><div class="quem">' + esc(curto(g.nome)) + "</div></div>";
     }
     if (ui.fimMao && Date.now() - ui.fimMao.t < 3400 && V.fase === "jogo") {
       var f = ui.fimMao;
@@ -854,6 +856,7 @@
     tento: function (el) { enviarAcao({ tipo: "config", tento: el.dataset.v }); },
     tempo: function (el) { enviarAcao({ tipo: "config", tempo: +el.dataset.v }); },
     quadro: function () { if (V && V.quadro) abrirModal('<h2 class="tr-titulo">QUADRO DA MESA</h2>' + quadroHtml() + '<p class="mudo pequeno">Cada partida ganha é uma pedra. Quem está apontado de dois e ganha de novo passa o boi. O quadro fica guardado enquanto as mesmas duplas jogarem.</p><button class="tr-btn vermelho grande" data-a="fechar">VOLTAR</button>'); },
+    manga: function () { enviarAcao({ tipo: "manga" }, function (r) { if (r && r.ok) toast("Carta na manga: " + r.saiu.slice(0, -1) + A.SIMBOLO[r.saiu.slice(-1)] + " virou " + r.entrou.slice(0, -1) + A.SIMBOLO[r.entrou.slice(-1)]); }); },
     falarPe: function (el) { enviarAcao({ tipo: "pe", frase: el.dataset.f }); },
     iniciar: function () { enviarAcao({ tipo: "iniciar" }); },
     jogar: function (el) {
