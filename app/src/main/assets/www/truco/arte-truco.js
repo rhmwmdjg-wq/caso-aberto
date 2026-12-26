@@ -52,7 +52,10 @@
   var PIPS = { // posições dos naipes no meio da carta (80x120)
     1: [[40, 60]], 2: [[40, 30], [40, 90]], 3: [[40, 26], [40, 60], [40, 94]], 4: [[26, 32], [54, 32], [26, 88], [54, 88]],
     5: [[26, 32], [54, 32], [40, 60], [26, 88], [54, 88]], 6: [[26, 30], [54, 30], [26, 60], [54, 60], [26, 90], [54, 90]],
-    7: [[26, 28], [54, 28], [40, 44], [26, 62], [54, 62], [26, 92], [54, 92]]
+    7: [[26, 28], [54, 28], [40, 44], [26, 62], [54, 62], [26, 92], [54, 92]],
+    8: [[26, 28], [54, 28], [40, 44], [26, 60], [54, 60], [40, 76], [26, 92], [54, 92]], // 8, 9 e 10: só no poker
+    9: [[26, 26], [54, 26], [26, 48], [54, 48], [40, 60], [26, 72], [54, 72], [26, 94], [54, 94]],
+    10: [[26, 26], [54, 26], [40, 37], [26, 48], [54, 48], [26, 72], [54, 72], [40, 83], [26, 94], [54, 94]]
   };
   function carta(c, opts) {
     opts = opts || {};
@@ -78,7 +81,7 @@
     ouro: { nome: "Ouro Imperial", desc: "Costas douradas que brilham na luz do lampião", base: "#a8761a", linha: "#f2cf6b", emblema: "#8a5d0c", fundo: "#fff6dc" },
     preto: { nome: "Preto Fosco", desc: "Discreto, sério, de quem não brinca em serviço", base: "#1d1a18", linha: "#6b5a44", emblema: "#E5A93C", fundo: "#1d1a18" }
   };
-  var temaAtual = "classico";
+  var temaAtual = "classico", marca = "TRUCO"; // nome escrito nas costas da carta
   function verso(opts) {
     opts = opts || {};
     var t = TEMAS[opts.tema || temaAtual] || TEMAS.classico, id = "trama-" + (opts.tema || temaAtual);
@@ -88,7 +91,7 @@
     s += '<rect x="8" y="8" width="64" height="104" rx="3" fill="none" stroke="' + (t.fundo === "#1d1a18" ? "#E5A93C" : "#fff") + '" stroke-width=".9" opacity=".85"/>';
     s += '<circle cx="40" cy="58" r="15" fill="' + t.fundo + '"/><circle cx="40" cy="58" r="12.5" fill="none" stroke="' + t.emblema + '" stroke-width=".8"/>';
     s += '<text x="40" y="66" text-anchor="middle" font-size="22" fill="' + t.emblema + '">♠</text>';
-    s += '<text x="40" y="90" text-anchor="middle" font-size="9" fill="' + (t.fundo === "#1d1a18" ? "#E5A93C" : "#fff") + '" font-family="Anton,Impact,sans-serif" letter-spacing="2">TRUCO</text>';
+    s += '<text x="40" y="90" text-anchor="middle" font-size="9" fill="' + (t.fundo === "#1d1a18" ? "#E5A93C" : "#fff") + '" font-family="Anton,Impact,sans-serif" letter-spacing="2">' + marca + "</text>";
     return s + "</svg>";
   }
 
@@ -195,5 +198,5 @@
     return s + "</svg>";
   }
 
-  global.ArteTruco = { TEMAS: TEMAS, definirTema: function (t) { if (TEMAS[t]) temaAtual = t; }, tema: function () { return temaAtual; }, avatar: avatar, avatarVivo: avatarVivo, retrato: retrato, retratoJogo: retratoJogo, temFoto: temFoto, carta: carta, verso: verso, tentos: tentos, grao: grao, decoracaoMesa: decoracaoMesa, fundo: fundo, CENARIOS: CENARIOS, SIMBOLO: SIMBOLO };
+  global.ArteTruco = { TEMAS: TEMAS, definirTema: function (t) { if (TEMAS[t]) temaAtual = t; }, definirMarca: function (t) { marca = t; }, tema: function () { return temaAtual; }, avatar: avatar, avatarVivo: avatarVivo, retrato: retrato, retratoJogo: retratoJogo, temFoto: temFoto, carta: carta, verso: verso, tentos: tentos, grao: grao, decoracaoMesa: decoracaoMesa, fundo: fundo, CENARIOS: CENARIOS, SIMBOLO: SIMBOLO };
 })(window);

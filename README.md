@@ -100,3 +100,13 @@ visual "Tavolagem Truco Raiz", baralhos com 4 cores de costas, batida forte, bor
 
 Créditos: fotos enviadas pelo dono do jogo; fontes Anton e Work Sans (SIL Open Font License);
 ícones Material Symbols (Google, Apache 2.0). Cartas, cenários e música de viola feitos para este jogo, sem marcas.
+
+## Poker dos Malandros
+
+Na tela inicial do app, escolha **Poker**. Texas Hold'em sem limite, regras tradicionais, de 2 a 5 na mesa (robôs completam),
+com os mesmos cinco personagens e sem poderes. Fichas de brincadeira: não valem dinheiro e não se compram.
+
+| O quê | Arquivo |
+|---|---|
+| Regras, potes e robôs | `app/src/main/assets/www/poker/motor-poker.js` |
+| Telas e sala online | `app/src/main/assets/www/poker/app-poker.js` e `css/poker.css` |

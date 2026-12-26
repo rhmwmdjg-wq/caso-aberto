@@ -94,6 +94,11 @@
     cenatoco: function (t) { FX.cascos(t, 5); tom(t + 1.7, 900, 0.5, 0.12, "sine", 180); FX.estalo(t + 2.2); FX.murro(t + 2.22); FX.brinde(t + 3); },
     cenaretoco: function (t) { [0.9, 1.25, 1.6, 1.95].forEach(function (d) { rajada(t + d, 0.22, 700, 0.8, 0.4); }); FX.estalo(t + 2.2); FX.murro(t + 2.22); FX.brinde(t + 3); },
     cenaraiz: function (t) { for (var i = 0; i < 16; i++) rajada(t + 0.9 + i * 0.09, 0.05, 260 + Math.random() * 300, 2, 0.5); FX.murro(t + 2.3); },
+    ficha: function (t) { // uma pilha pequena de fichas batendo na mesa
+      for (var i = 0; i < 3; i++) { var a = t + i * 0.045; tom(a, 3100 + Math.random() * 900, 0.04, 0.12, "triangle"); rajada(a, 0.025, 4200, 3, 0.2); } tom(t + 0.1, 210, 0.06, 0.14, "sine", 120);
+    },
+    fichas: function (t) { for (var i = 0; i < 12; i++) { var a = t + i * 0.035 + Math.random() * 0.03; tom(a, 2700 + Math.random() * 1500, 0.04, 0.09, "triangle"); rajada(a, 0.022, 4300, 3, 0.15); } },
+    toque: function (t) { [0, 0.13].forEach(function (d) { tom(t + d, 175, 0.07, 0.4, "sine", 90); rajada(t + d, 0.04, 700, 0.9, 0.25, "lowpass"); }); }, // dois toques na mesa: "passo"
     vez: function (t) { tom(t, 660, 0.12, 0.12, "triangle"); },
     vitoria: function (t) { [523, 659, 784, 1046].forEach(function (f, i) { tom(t + i * 0.12, f, 0.4, 0.14, "triangle"); }); FX.brinde(t + 0.6); },
     derrota: function (t) { [392, 349, 311, 262].forEach(function (f, i) { tom(t + i * 0.16, f, 0.45, 0.12, "triangle"); }); }

@@ -587,6 +587,7 @@
       '<div class="hub-cab"><h1 class="titulo">Bora jogar?</h1><div class="mudo">Escolha o jogo da vez</div></div>' +
       '<button class="hub-jogo caso" data-a="hubCaso"><span class="emoji">🔍</span><span class="txt"><b>Caso Aberto</b><span>Jogo de detetive com os amigos. Um de vocês está mentindo.</span></span></button>' +
       '<button class="hub-jogo truco" data-a="hubTruco"><span class="emoji">🃏</span><span class="txt"><b>Truco do Norte de Minas</b><span>Mineiro ou paulista, em duplas, com cerveja na mesa e tento de milho.</span></span></button>' +
+      '<button class="hub-jogo poker" data-a="hubPoker"><span class="emoji">♠️</span><span class="txt"><b>Poker dos Malandros</b><span>Texas Hold\'em tradicional, de 2 a 5 na mesa, com fichas de brincadeira.</span></span></button>' +
       '<div class="centro mudo pequeno" id="versao" style="margin-top:18px"></div><div id="atualizar"></div>' +
       "</div></div></div>");
     pinta("atualizar", avisoAtualizacao());
@@ -1743,6 +1744,7 @@
   window.abrirConvite = function (cod) {
     try { if (window.Android && Android.convite) Android.convite(); } catch (e) {}
     cod = String(cod || "");
+    if (/^poker:/i.test(cod)) { location.href = "poker.html" + (sufixoUrl() ? sufixoUrl() + "&" : "?") + "sala=" + cod.slice(6).replace(/[^A-Za-z]/g, "").toUpperCase(); return; }
     if (/^truco:/i.test(cod)) { location.href = "truco.html" + (sufixoUrl() ? sufixoUrl() + "&" : "?") + "sala=" + cod.slice(6).replace(/[^A-Za-z]/g, "").toUpperCase(); return; }
     cod = cod.toUpperCase().replace(/[^A-Z]/g, "");
     if (cod.length !== 4) return;
@@ -1810,6 +1812,7 @@
   }
   acoes.hub = function () { ui.hub = true; ui.shell = null; render(); };
   acoes.hubCaso = function () { ui.hub = false; ui.shell = null; render(); };
+  acoes.hubPoker = function () { location.href = "poker.html" + sufixoUrl(); };
   acoes.hubTruco = function () { location.href = "truco.html" + sufixoUrl(); };
   acoes.baixarVersao = function () {
     var url = "https://github.com/rhmwmdjg-wq/caso-aberto/releases/download/v1." + ui.novaVersao + "/CasoAberto.apk";
@@ -1830,10 +1833,14 @@
       // tira o código do endereço, para não entrar de novo ao recarregar a página
       if (conv) try { history.replaceState(null, "", location.pathname + location.search.replace(/([?&])sala=[A-Za-z]{4}&?/, "$1").replace(/[?&]$/, "")); } catch (e) {}
     }
-    if (conv && /^truco:/i.test(conv)) { window.abrirConvite(conv); return; }
+    if (conv && /^(truco|poker):/i.test(conv)) { window.abrirConvite(conv); return; }
     if (conv) { ui.hub = false; ui.shell = null; render(); entrarPorConvite(conv.toUpperCase()); return; }
     var agora = Date.now(), lim = 3 * 3600e3;
-    // estava numa mesa de truco? volta para lá
+    // estava numa mesa de poker ou de truco? volta para lá
+    if (!/[?&]hub=1/.test(location.search) && LS.get("jogo_atual", "") === "poker") {
+      var pg = Date.now(), pl = 3 * 3600e3, ph = LS.get("pk_host", null), pc = LS.get("pk_cliente", null), ps = LS.get("pk_solo", null);
+      if ((ph && pg - ph.ts < pl) || (pc && pg - pc.ts < pl) || (ps && ps.estado && ps.estado.fase === "jogo" && pg - ps.ts < pl)) { location.replace("poker.html" + sufixoUrl()); return; }
+    }
     if (!/[?&]hub=1/.test(location.search) && LS.get("jogo_atual", "") === "truco") {
       var th = LS.get("tr_host", null), tc = LS.get("tr_cliente", null), ts = LS.get("tr_solo", null);
       if ((th && agora - th.ts < lim) || (tc && agora - tc.ts < lim) || (ts && ts.estado && ts.estado.fase === "jogo" && agora - ts.ts < lim)) { location.replace("truco.html" + sufixoUrl()); return; }

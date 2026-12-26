@@ -48,7 +48,8 @@ public class MainActivity extends Activity {
         c = c.toUpperCase().replaceAll("[^A-Z]", "");
         if (c.length() != 4) return null;
         // convite para a mesa de truco: casoaberto://entrar?c=ABCD&j=truco
-        return "truco".equals(u.getQueryParameter("j")) ? "truco:" + c : c;
+        String j = u.getQueryParameter("j");
+        return "truco".equals(j) || "poker".equals(j) ? j + ":" + c : c;
     }
 
     @Override

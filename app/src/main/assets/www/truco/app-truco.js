@@ -974,6 +974,7 @@
   window.abrirConvite = function (cod) {
     try { if (window.Android && Android.convite) Android.convite(); } catch (e) {}
     cod = String(cod || "");
+    if (cod.indexOf("poker:") === 0) { location.href = "poker.html?sala=" + cod.slice(6).replace(/[^A-Za-z]/g, "") + (sufixo() ? "&" + sufixo() : ""); return; }
     if (cod.indexOf("truco:") !== 0) { location.href = "index.html?sala=" + cod.replace(/[^A-Za-z]/g, "") + (sufixo() ? "&" + sufixo() : ""); return; }
     cod = cod.slice(6).toUpperCase().replace(/[^A-Z]/g, "");
     if (cod.length !== 4) return;

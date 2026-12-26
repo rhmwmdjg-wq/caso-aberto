@@ -556,3 +556,5 @@ textarea.entrada { min-height: 90px; resize: vertical; }
 .hub-jogo.caso { background: linear-gradient(135deg, #20242d, #2e2219); }
 .hub-jogo.truco { background: linear-gradient(135deg, #5a2a15, #2a1a0e); border-color: #8a5a2a; }
 .voltar-hub { color: var(--latao); margin-bottom: 4px; }
+
+.hub-jogo.poker { background: linear-gradient(135deg, #1d5a45, #0c241c); border-color: #3f8f70; }
